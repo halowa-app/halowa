@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { tdlib, type AuthorizationState, type TdObject } from './tdlib';
+import { pingHaloBot } from './serverless';
 
 type Props = { onClose: () => void };
 
@@ -12,6 +13,7 @@ export function TelegramSetup({ onClose }: Props) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [account, setAccount] = useState('');
+  const [botStatus, setBotStatus] = useState('');
 
   useEffect(() => {
     let active = true;
@@ -81,7 +83,7 @@ export function TelegramSetup({ onClose }: Props) {
     {available === false && <p>TDLib n’est pas encore installé dans cette version de l’application. La connexion Telegram sera disponible après l’intégration de la bibliothèque native.</p>}
     {available && kind === 'authorizationStateWaitTdlibParameters' && <><p>Créez les identifiants de votre application sur <a href="https://my.telegram.org" target="_blank" rel="noreferrer">my.telegram.org</a>. Le hash est enregistré dans le stockage sécurisé de cet appareil.</p><form onSubmit={submit}><label>API ID<input required inputMode="numeric" value={apiId} onChange={event => setApiId(event.target.value)} /></label><label>API hash<input required type="password" autoComplete="off" value={apiHash} onChange={event => setApiHash(event.target.value)} /></label><button className="button primary full" disabled={busy}>Configurer Telegram</button></form></>}
     {available && field && <><p>Telegram demande cette étape pour connecter votre compte sur cet appareil.</p><form onSubmit={submit}><label>{field.label}<input required type={field.type} placeholder={field.hint} autoComplete="off" value={value} onChange={event => setValue(event.target.value)} /></label><button className="button primary full" disabled={busy}>Continuer</button></form></>}
-    {available && kind === 'authorizationStateReady' && <p>Compte Telegram connecté{account ? ` : ${account}` : ''}. Le raccordement de la carte, des contacts et des Secret Chats est encore en cours.</p>}
+    {available && kind === 'authorizationStateReady' && <><p>Compte Telegram connecté{account ? ` : ${account}` : ''}. Le raccordement de la carte, des contacts et des Secret Chats est encore en cours.</p><button className="button secondary full" disabled={busy} onClick={async () => { setBusy(true); setBotStatus('Vérification du bot…'); try { setBotStatus(await pingHaloBot() ? 'Bot Halo connecté à Telegram Serverless.' : 'Le bot a répondu avec un résultat inattendu.'); } catch (reason) { setBotStatus(reason instanceof Error ? reason.message : String(reason)); } finally { setBusy(false); } }}>Tester la connexion au bot</button>{botStatus && <p role="status">{botStatus}</p>}</>}
     {available && kind && !field && kind !== 'authorizationStateWaitTdlibParameters' && kind !== 'authorizationStateReady' && <p>État Telegram : {kind}. Cette étape sera prise en charge lors de la suite de l’intégration.</p>}
     {error && <p className="telegram-error" role="alert">{error}</p>}
   </div></div>;
