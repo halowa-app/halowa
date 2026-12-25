@@ -14,7 +14,7 @@ Telegram Serverless is enabled and linked to this local project. The bot modules
 
 ## Implemented modules
 
-- `tgcloud/`: deployed SQLite schema, authorization checks, atomic replacement of the latest position, an inline-query handler, and a health-check task.
+- `tgcloud/`: deployed SQLite schema, authorization checks, atomic replacement of the latest position, inline-query and welcome-message handlers, and a health-check task.
 - `client/protocol.mjs`: location encryption, compact bot commands, and parsing of inline results.
 - `client/sharing.mjs`: ordering for key delivery, access grants, publication, and stopping a share.
 - `client/secretChats.mjs`: Secret Chat readiness checks and message/key delivery helpers.
@@ -25,7 +25,7 @@ Telegram Serverless is enabled and linked to this local project. The bot modules
 
 ## Remaining integration
 
-- Query `@halowa_bot H1:ping` in Telegram without selecting the result. Its description should read `H1:ok:pong`. This tests an actual inline request, which the Serverless health check does not exercise.
+- Press Start in the bot conversation to receive instructions. Then query `@halowa_bot H1:ping` in Telegram Saved Messages without selecting the result. Its description should read `H1:ok:pong`. This tests an actual inline request, which the Serverless health check does not exercise.
 - Obtain an application `api_id` and `api_hash` from `my.telegram.org`. Do not put the hash, bot token, database key, or private keys in Git.
 - Build and package compatible TDLib binaries for Android and iOS. Validate both native bridges on real devices; iOS has not been compiled on this Windows machine. Complete the remaining account authorization states, contact approval flow, Secret Chat key verification, receiving and storing shared location keys, key rotation, and migration of the existing screens.
 - Move background location publication into a native service. JavaScript in the WebView cannot guarantee delivery while iOS suspends the app. A 15-second interval is a target requiring real-device measurement, not a guarantee.
