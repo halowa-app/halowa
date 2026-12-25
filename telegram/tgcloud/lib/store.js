@@ -24,12 +24,15 @@ export const store = {
     const contact = await db.select().from(contacts).where(eq(contacts.id, pairId(a, b))).get();
     return contact?.approved === true;
   },
-  async allow(ownerId, viewerId) {
+  async allow(ownerId, viewerId, epoch) {
+    const position = await this.read(ownerId);
+    if (!position?.active || position.epoch !== epoch) return false;
     const id = permissionId(ownerId, viewerId);
-    await db.insert(permissions).values({ id, ownerId, viewerId }).onConflictDoUpdate({
+    await db.insert(permissions).values({ id, ownerId, viewerId, epoch }).onConflictDoUpdate({
       target: permissions.id,
-      set: { viewerId },
+      set: { viewerId, epoch },
     }).run();
+    return true;
   },
   async revoke(ownerId, viewerId) {
     await db.delete(permissions).where(eq(permissions.id, permissionId(ownerId, viewerId))).run();
@@ -39,8 +42,10 @@ export const store = {
     await db.delete(permissions).where(eq(permissions.id, permissionId(a, b))).run();
     await db.delete(permissions).where(eq(permissions.id, permissionId(b, a))).run();
   },
-  async canRead(ownerId, viewerId) {
-    return Boolean(await db.select().from(permissions).where(eq(permissions.id, permissionId(ownerId, viewerId))).get());
+  async canRead(ownerId, viewerId, epoch) {
+    return Boolean(await db.select().from(permissions).where(and(
+      eq(permissions.id, permissionId(ownerId, viewerId)), eq(permissions.epoch, epoch),
+    )).get());
   },
   async start(ownerId, command, now) {
     // A generation is a millisecond timestamp created when a new sharing

@@ -9,8 +9,12 @@ export function parseCommand(query) {
   const parts = query.split(':');
   if (parts[0] !== 'H1') return null;
   const [, operation, ...args] = parts;
-  if (['i', 'a', 'v', 'r', 'd'].includes(operation) && args.length === 1 && userId(args[0])) {
+  if (operation === 'ping' && args.length === 0) return { operation };
+  if (['i', 'a', 'r', 'd'].includes(operation) && args.length === 1 && userId(args[0])) {
     return { operation, otherId: Number(args[0]) };
+  }
+  if (operation === 'v' && args.length === 2 && userId(args[0]) && epoch(args[1])) {
+    return { operation, otherId: Number(args[0]), epoch: args[1] };
   }
   if (operation === 'g' && args.length === 2 && userId(args[0]) && epoch(args[1])) {
     return { operation, ownerId: Number(args[0]) };

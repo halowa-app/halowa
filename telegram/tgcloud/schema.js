@@ -12,6 +12,7 @@ export const permissions = table('permissions', {
   id: text('id').primaryKey(),
   ownerId: integer('owner_id').notNull(),
   viewerId: integer('viewer_id').notNull(),
+  epoch: text('epoch').notNull(),
 });
 
 // One row per owner. Updates replace the previous encrypted position.

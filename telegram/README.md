@@ -2,7 +2,7 @@
 
 Halo is intended to be a standalone iOS and Android client, not a Telegram Mini App. The existing Vite interface still talks to the local Node API. The files in this directory prepare its replacement; they are **not yet connected to the production interface**.
 
-The Halo bot exists, but Telegram Serverless access is still waitlisted. The owner has not yet created an `api_id` and `api_hash` at `my.telegram.org`. No Serverless deployment or two-device integration test has taken place.
+Telegram Serverless is enabled for the Halo bot. The local project still needs to be linked with its CLI Access token. The owner has not yet created an `api_id` and `api_hash` at `my.telegram.org`. No Serverless deployment or two-device integration test has taken place.
 
 ## Intended data flow
 
@@ -25,7 +25,8 @@ The Halo bot exists, but Telegram Serverless access is still waitlisted. The own
 
 ## Remaining integration
 
-- Enable Serverless and inline mode for the bot, then deploy the schema and handler using the supported Telegram tooling after waitlist access is granted. The handler has not been tested against a live Serverless runtime.
+- Enable inline mode for the bot with @BotFather's `/setinline`. Link this project with `npx tgcloud login` using the **CLI Access token** from @BotFather → bot → Serverless → CLI Access. This is separate from the Bot API token and is saved only in ignored `.tgcloud/credentials`. Run `npx tgcloud fetch` before deployment to inspect any existing cloud modules. Then deploy the handler and schema with `npx tgcloud push`, review `npx tgcloud migrate --dry-run`, and apply safe additions with `npx tgcloud migrate --safe`. The handler has not been tested against a live Serverless runtime.
+- After deployment and inline setup, query `@YourBotUsername H1:ping` in Telegram without selecting the result. Its description should read `H1:ok:pong`.
 - Obtain an application `api_id` and `api_hash` from `my.telegram.org`. Do not put the hash, bot token, database key, or private keys in Git.
 - Build and package compatible TDLib binaries for Android and iOS. Validate both native bridges on real devices; iOS has not been compiled on this Windows machine. Complete the remaining account authorization states, contact approval flow, Secret Chat key verification, receiving and storing shared location keys, key rotation, and migration of the existing screens.
 - Move background location publication into a native service. JavaScript in the WebView cannot guarantee delivery while iOS suspends the app. A 15-second interval is a target requiring real-device measurement, not a guarantee.

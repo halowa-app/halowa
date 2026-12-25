@@ -35,12 +35,12 @@ export class SharingController {
     const allowed = [];
     try {
       await this.deliverKey(recipients, session.epoch, key);
-      for (const id of ids) {
-        requireOk(await this.query(allow(id)), 'allowed');
-        allowed.push(id);
-      }
       const ciphertext = await encryptPosition(key, point.latitude, point.longitude, point.at);
       requireOk(await this.query(startPosition(session, intervalSeconds, ciphertext)), 'started');
+      for (const id of ids) {
+        requireOk(await this.query(allow(id, session.epoch)), 'allowed');
+        allowed.push(id);
+      }
       const current = { session, key, ids, intervalSeconds };
       await this.save(current);
       this.current = current;

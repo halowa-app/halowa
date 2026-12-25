@@ -29,7 +29,10 @@ function command(...parts) {
 
 export const invite = id => command('i', assertId(id));
 export const accept = id => command('a', assertId(id));
-export const allow = id => command('v', assertId(id));
+export const allow = (id, epoch) => {
+  if (!/^[A-Za-z0-9_-]{8,32}$/.test(epoch)) throw new Error('Invalid sharing session.');
+  return command('v', assertId(id), epoch);
+};
 export const revoke = id => command('r', assertId(id));
 export const disconnect = id => command('d', assertId(id));
 export const getPosition = id => command('g', assertId(id), base64url(crypto.getRandomValues(new Uint8Array(12))));
