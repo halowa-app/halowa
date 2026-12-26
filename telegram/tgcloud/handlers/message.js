@@ -9,7 +9,7 @@ const welcome = [
   '',
   'Halo conserve uniquement ta dernière position en direct. Elle sera visible dans la carte Halo uniquement par les contacts que tu auras acceptés et autorisés. Telegram et ce bot reçoivent les coordonnées en clair ; ce partage n’est pas un Secret Chat.',
   '',
-  'La carte de la Mini App est en cours de raccordement. Envoyer la position ici ne la rend pas encore consultable dans l’interface actuelle.',
+  'Ouvre Halo avec le bouton ci-dessous pour voir la carte et choisir les contacts autorisés.',
 ].join('\n');
 
 export default async function (message, ctx) {
@@ -20,5 +20,12 @@ export default async function (message, ctx) {
   }
   const command = message.text?.trim().split(/\s+/, 1)[0]?.toLowerCase();
   if (!['/start', '/start@halowa_bot', '/help', '/help@halowa_bot'].includes(command)) return;
-  await api.sendMessage({ chat_id: message.chat.id, text: welcome });
+  await api.sendMessage({
+    chat_id: message.chat.id,
+    text: welcome,
+    reply_markup: { inline_keyboard: [[{
+      text: 'Ouvrir Halo',
+      web_app: { url: 'https://app8604796650.tgcloud.ai/' },
+    }]] },
+  });
 }

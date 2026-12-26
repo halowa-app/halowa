@@ -1,5 +1,6 @@
 {
   "$schema": "./node_modules/@tgcloud/cli/schema/tgcloud.json",
+  "static": { "source": "miniapp/dist", "spa": true },
   "schedules": {
     "prune-native-locations": { "task": "pruneNativeLocations", "cron": "0 * * * *" }
   }

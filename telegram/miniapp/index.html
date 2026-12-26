@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#f6f7f2" />
+    <title>Halo</title>
+    <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  </head>
+  <body>
+    <div id="app">
+      <div id="map" aria-label="Carte Halo"></div>
+      <header class="topbar">
+        <div class="brand"><span class="brand-mark">✳</span><div><strong>halo</strong><small>La carte de votre cercle</small></div></div>
+        <span class="privacy-pill">Cercle privé</span>
+      </header>
+      <button id="locate" class="locate" type="button" aria-label="Centrer la carte">⌖</button>
+      <main class="sheet">
+        <div class="handle"></div>
+        <div class="sheet-head"><div><span class="eyebrow">RESTER PROCHES</span><h1>Votre cercle</h1></div><button id="refresh" class="round-button" type="button" aria-label="Actualiser">↻</button></div>
+        <p id="status" class="status" role="status">Connexion à Telegram…</p>
+        <div class="tabs"><button id="tab-map" class="tab active" type="button">Carte</button><button id="tab-contacts" class="tab" type="button">Contacts</button></div>
+        <section id="map-panel" class="panel">
+          <div class="share-card"><span class="share-icon">↗</span><div><strong>Partager ma position</strong><small>Activez la position en direct dans le chat du bot.</small></div><button id="open-bot" class="small-button" type="button">Ouvrir</button></div>
+          <div id="people" class="people"></div>
+          <p class="footnote">Seule la dernière position est conservée. Telegram choisit la fréquence des mises à jour. Pour arrêter, stoppez le partage dans la conversation avec le bot.</p>
+        </section>
+        <section id="contacts-panel" class="panel hidden">
+          <div class="identity-card"><div><small>VOTRE IDENTIFIANT HALO</small><strong id="my-id">—</strong><span>Partagez-le uniquement avec une personne de confiance.</span></div><button id="copy-id" class="small-button" type="button">Copier</button></div>
+          <form id="invite-form" class="invite-form"><label for="invite-id">Ajouter une personne</label><div><input id="invite-id" inputmode="numeric" autocomplete="off" placeholder="Son identifiant Halo" required /><button type="submit">Inviter</button></div><small>Elle doit avoir ouvert Halo une première fois.</small></form>
+          <div id="contacts" class="contacts"></div>
+        </section>
+      </main>
+    </div>
+    <script type="module" src="/main.js"></script>
+  </body>
+</html>

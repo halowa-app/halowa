@@ -46,3 +46,10 @@ export const nativeLocationGrants = table('native_location_grants', {
   ownerId: integer('owner_id').notNull(),
   viewerId: integer('viewer_id').notNull(),
 });
+
+export const nativeProfiles = table('native_profiles', {
+  userId: integer('user_id').primaryKey(),
+  name: text('name').notNull(),
+  username: text('username'),
+  updatedAt: integer('updated_at').notNull(),
+});

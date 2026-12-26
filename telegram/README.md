@@ -2,7 +2,7 @@
 
 Halo's selected direction is a Telegram Mini App backed by Telegram Serverless. The user starts **Telegram's native live-location sharing** in a private conversation with `@halowa_bot`. Telegram sends the initial `message` and subsequent `edited_message` updates to the Serverless bot. The bot stores only the most recent point for each owner in its SQLite database. An authenticated Mini App endpoint returns that point only to an approved contact with a separate location grant.
 
-This changes the earlier encrypted inline-query and TDLib approach. Those prototype modules remain in this repository but are **not part of the current native live-location flow**. The existing Vite/Capacitor interface still uses the local Node API; it has not yet been converted to or hosted as the Telegram Mini App. A successful bot share therefore does not yet show a marker in the existing UI.
+This changes the earlier encrypted inline-query and TDLib approach. Those prototype modules remain in this repository but are **not part of the current native live-location flow**. The existing Vite/Capacitor interface still uses the local Node API. The new Mini App is in `miniapp/` and is built and hosted separately on Telegram Serverless.
 
 ## Deployed location flow
 
@@ -11,6 +11,11 @@ This changes the earlier encrypted inline-query and TDLib approach. Those protot
 3. `native_live_positions` has one row per owner. The scheduled task clears expired or stale coordinates. Reads independently reject points older than 24 hours, expired shares, and stopped shares. This bot does not retain a location history.
 4. `getNativeLocations` reads at most 50 requested owner IDs for the authenticated Mini App user. It returns another person's point only if the contact invitation was accepted and the owner explicitly granted that viewer access. `setNativeLocationGrant` manages the separate grant. Disconnecting a contact removes grants in both directions.
 5. The user stops the native share in the Telegram chat. Removing a grant immediately blocks future reads by that viewer, but it does not stop Telegram from delivering the owner's live-location edits to the bot.
+6. The Mini App fetches authorized locations when opened and every 15 seconds while visible. This polling does not control how often Telegram itself updates the native live location.
+
+## Mini App contact flow
+
+Both people open the Halo Mini App once and copy their own numeric Halo ID from the Contacts tab. One enters the other's ID to invite them. The other accepts in the Contacts tab. Each owner then separately enables **Allow my location** for that contact. Only after both acceptance and the owner's grant can the contact see a map marker. Removing a contact deletes grants in both directions. The numeric ID is a temporary invitation method; a friendlier Telegram invitation flow is still needed.
 
 **Privacy:** Telegram and the bot receive native live-location coordinates in plaintext. SQLite stores the latest coordinates in plaintext. The Mini App's authentication and contact grants limit who can ask the bot for them; this is not end-to-end encryption for location. The bipper and private-message encryption are separate features and are not implemented in the Mini App yet.
 
@@ -23,13 +28,14 @@ This changes the earlier encrypted inline-query and TDLib approach. Those protot
 - `tgcloud/lib/nativeLocation.js`, `nativeStore.js`: event validation, latest-point storage, and read authorization.
 - `tgcloud/endpoints/getNativeLocations.js`, `setNativeLocationGrant.js`: authenticated Mini App calls.
 - `tgcloud/tasks/pruneNativeLocations.js`: hourly cleanup of stale coordinates.
+- `tgcloud/endpoints/listNativeContacts.js`, `inviteNativeContact.js`, `respondNativeContact.js`, `removeNativeContact.js`: Mini App contact flow.
+- `miniapp/`: Telegram Mini App with the existing OpenStreetMap/OpenFreeMap map palette and live marker polling.
 - `test/nativeLocation.test.mjs`: local event and visibility tests.
 - `client/`, `tgcloud/handlers/inline_query.js`, `../src/telegram/`, and native TDLib bridges: preparatory code for the previous standalone-client design, not wired to the Mini App.
 
 ## Remaining work
 
-- Build and host the actual Mini App on Telegram Serverless, with a styled OpenStreetMap map, contact invitations and acceptance, explicit location grants, and live marker refresh while the map is open.
-- Configure the bot's Mini App launch button in BotFather. The current bot chat alone cannot display the map.
+- Check the Mini App on two actual Telegram accounts and improve the numeric-ID invitation flow. The bot's launch button opens the hosted Mini App; BotFather can additionally register it as the bot's main Mini App.
 - Validate on two real Telegram accounts that Android and iOS send initial updates, edits, and stop events to the bot, including while Telegram is in the background. No device-level end-to-end test has been completed.
 - Implement the press-and-hold bipper and decide its encryption and delivery design. A bot chat or Mini App call is not a Telegram Secret Chat.
 
