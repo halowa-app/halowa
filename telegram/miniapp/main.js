@@ -16,7 +16,7 @@ function setStatus(message, error = false) {
 
 function call(name, input = {}) {
   return new Promise((resolve, reject) => {
-    if (!webApp?.Serverless?.call) return reject(new Error('Ouvrez Halo depuis son bouton dans Telegram.'));
+    if (!webApp?.initData || !webApp?.Serverless?.call) return reject(new Error('Ouvrez Halo depuis son bouton dans Telegram.'));
     webApp.Serverless.call(name, input, (error, result) => error ? reject(new Error(error.message || 'Erreur de connexion.')) : resolve(result));
   });
 }
