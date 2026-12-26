@@ -1,42 +1,38 @@
-# Halo Telegram migration
+# Halo Telegram integration
 
-Halo is intended to be a standalone iOS and Android client, not a Telegram Mini App. The existing Vite interface still talks to the local Node API. The files in this directory prepare its replacement; they are **not yet connected to the production interface**.
+Halo's selected direction is a Telegram Mini App backed by Telegram Serverless. The user starts **Telegram's native live-location sharing** in a private conversation with `@halowa_bot`. Telegram sends the initial `message` and subsequent `edited_message` updates to the Serverless bot. The bot stores only the most recent point for each owner in its SQLite database. An authenticated Mini App endpoint returns that point only to an approved contact with a separate location grant.
 
-Telegram Serverless is enabled and linked to this local project. The bot modules and three SQLite tables are deployed; the webhook is in sync. A health check executed successfully in the Serverless runtime. Inline mode is enabled for `@halowa_bot`. The owner has not yet created an `api_id` and `api_hash` at `my.telegram.org`. No live inline-query or two-device integration test has taken place.
+This changes the earlier encrypted inline-query and TDLib approach. Those prototype modules remain in this repository but are **not part of the current native live-location flow**. The existing Vite/Capacitor interface still uses the local Node API; it has not yet been converted to or hosted as the Telegram Mini App. A successful bot share therefore does not yet show a marker in the existing UI.
 
-## Intended data flow
+## Deployed location flow
 
-1. Each person signs into Telegram inside Halo through TDLib. An invitation and acceptance establish a contact. The owner separately approves access to their location.
-2. Starting a share creates a random 256-bit location key and session. The key is sent to each selected contact in a TDLib Secret Chat. After that delivery, Halo sends an encrypted latest-position blob to the Serverless bot through an inline query. Updates replace the previous blob; the bot never receives plaintext coordinates.
-3. When an approved contact opens the map, Halo asks the bot for the current encrypted blob through an inline query and decrypts it on the device. No position history is retained by this design.
-4. Stopping a share deletes the blob and access grants. Revoking one contact requires rotating the location key before any further update.
-5. Ordinary messages and press-and-hold bipper signals travel directly between devices in TDLib Secret Chats. The bot does not participate in these conversations.
+1. The user opens the bot's private chat and selects **Attach → Location → Share live location**, then chooses Telegram's duration. A one-time static location and a location from a group are ignored.
+2. `handlers/message.js` stores the initial live point; `handlers/edited_message.js` replaces it when Telegram delivers an edit. Ordering checks keep delayed updates from replacing newer ones.
+3. `native_live_positions` has one row per owner. The scheduled task clears expired or stale coordinates. Reads independently reject points older than 24 hours, expired shares, and stopped shares. This bot does not retain a location history.
+4. `getNativeLocations` reads at most 50 requested owner IDs for the authenticated Mini App user. It returns another person's point only if the contact invitation was accepted and the owner explicitly granted that viewer access. `setNativeLocationGrant` manages the separate grant. Disconnecting a contact removes grants in both directions.
+5. The user stops the native share in the Telegram chat. Removing a grant immediately blocks future reads by that viewer, but it does not stop Telegram from delivering the owner's live-location edits to the bot.
 
-## Implemented modules
+**Privacy:** Telegram and the bot receive native live-location coordinates in plaintext. SQLite stores the latest coordinates in plaintext. The Mini App's authentication and contact grants limit who can ask the bot for them; this is not end-to-end encryption for location. The bipper and private-message encryption are separate features and are not implemented in the Mini App yet.
 
-- `tgcloud/`: deployed SQLite schema, authorization checks, atomic replacement of the latest position, inline-query and welcome-message handlers, and a health-check task.
-- `client/protocol.mjs`: location encryption, compact bot commands, and parsing of inline results.
-- `client/sharing.mjs`: ordering for key delivery, access grants, publication, and stopping a share.
-- `client/secretChats.mjs`: Secret Chat readiness checks and message/key delivery helpers.
-- `test/`: local tests for protocol behavior, encryption, stopping, and authorization.
-- `../src/telegram/`: typed Capacitor bridge, TDLib database key in device secure storage, account sign-in screen, and an in-app Serverless ping through an unsent TDLib inline query.
-- `../android/app/src/main/`: an Android Capacitor plugin and JNI wrapper for TDLib's JSON C API. It becomes available only when a compatible `libtdjson.so` is supplied.
-- `../ios/App/App/`: an iOS Capacitor plugin that looks up TDLib's JSON C symbols. It becomes available only after a compatible signed TDLib framework or dylib is linked or bundled.
+**Timing:** Telegram controls the frequency and background behavior of its live-location updates. Halo cannot guarantee one update every 15 seconds. Live sharing also has a duration selected in Telegram; the user must restart it after that duration expires.
 
-## Remaining integration
+## Current files
 
-- Press Start in the bot conversation to receive instructions. Then query `@halowa_bot H1:ping` in Telegram Saved Messages without selecting the result. Its description should read `H1:ok:pong`. This tests an actual inline request, which the Serverless health check does not exercise.
-- Obtain an application `api_id` and `api_hash` from `my.telegram.org`. Do not put the hash, bot token, database key, or private keys in Git. Once TDLib is available and the account is signed in, the Telegram setup screen can test the actual bot connection.
-- Build and package compatible TDLib binaries for Android and iOS. Validate both native bridges on real devices; iOS has not been compiled on this Windows machine. Complete the remaining account authorization states, contact approval flow, Secret Chat key verification, receiving and storing shared location keys, key rotation, and migration of the existing screens.
-- Move background location publication into a native service. JavaScript in the WebView cannot guarantee delivery while iOS suspends the app. A 15-second interval is a target requiring real-device measurement, not a guarantee.
-- Test inline-query size, rate limits, and delivery using two accounts and devices. Telegram documents inline results, but does not guarantee this use as a 15-second synchronization channel.
+- `tgcloud/schema.js`: contact tables, legacy encrypted location tables, native live-location and grant tables.
+- `tgcloud/handlers/message.js`, `edited_message.js`: native live-location ingestion and bot help text.
+- `tgcloud/lib/nativeLocation.js`, `nativeStore.js`: event validation, latest-point storage, and read authorization.
+- `tgcloud/endpoints/getNativeLocations.js`, `setNativeLocationGrant.js`: authenticated Mini App calls.
+- `tgcloud/tasks/pruneNativeLocations.js`: hourly cleanup of stale coordinates.
+- `test/nativeLocation.test.mjs`: local event and visibility tests.
+- `client/`, `tgcloud/handlers/inline_query.js`, `../src/telegram/`, and native TDLib bridges: preparatory code for the previous standalone-client design, not wired to the Mini App.
 
-The former Node API remains a local prototype and is still required by the current interface. It now keeps only each contact pair's latest encrypted position.
+## Remaining work
 
-## Local checks
+- Build and host the actual Mini App on Telegram Serverless, with a styled OpenStreetMap map, contact invitations and acceptance, explicit location grants, and live marker refresh while the map is open.
+- Configure the bot's Mini App launch button in BotFather. The current bot chat alone cannot display the map.
+- Validate on two real Telegram accounts that Android and iOS send initial updates, edits, and stop events to the bot, including while Telegram is in the background. No device-level end-to-end test has been completed.
+- Implement the press-and-hold bipper and decide its encryption and delivery design. A bot chat or Mini App call is not a Telegram Secret Chat.
 
-Run `node --test test/protocol.test.mjs` from this directory. Run the root build and server tests from the repository root.
+## Checks and deployment
 
-## Serverless operations
-
-The CLI Access credential is stored only in ignored `.tgcloud/credentials`; never commit or paste it into source files. Use `npx tgcloud status` to inspect local changes and `npx tgcloud run tasks/healthCheck '{}'` for a read-only runtime check. Before future pushes, run `npx tgcloud fetch` to check for remote changes. A code push does not migrate the database: review `npx tgcloud migrate --dry-run` and apply safe additions with `npx tgcloud migrate --safe` when the schema changes.
+Run `npm test` in this directory. The Serverless CLI Access credential lives in ignored `.tgcloud/credentials`; never commit or paste it. Check `npx tgcloud fetch` before changes, then `npx tgcloud status`. A code push does not migrate SQLite automatically: inspect `npx tgcloud migrate --dry-run`, apply reviewed additions with `npx tgcloud migrate --safe`, then `npx tgcloud push`. `npx tgcloud webhook` confirms that `message` and `edited_message` are enabled. `npx tgcloud run endpoints/getNativeLocations '{ownerIds:[]}' --ctx '{initData:{user:{id:123456789}}}'` can check the endpoint with a synthetic identity without writing coordinates.

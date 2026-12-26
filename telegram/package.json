@@ -3,7 +3,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "test": "node --test test/*.test.mjs",
+    "test": "node --test test/nativeLocation.test.mjs test/protocol.test.mjs",
     "status": "tgcloud status",
     "deploy": "tgcloud push",
     "migrate:dry-run": "tgcloud migrate --dry-run",

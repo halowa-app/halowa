@@ -1,4 +1,4 @@
-import { boolean, integer, text, table } from 'sdk/db';
+import { boolean, integer, real, text, table } from 'sdk/db';
 
 // A contact must accept an invitation before either side can use it in Halo.
 export const contacts = table('contacts', {
@@ -25,4 +25,24 @@ export const latestPositions = table('latest_positions', {
   ciphertext: text('ciphertext'),
   updatedAt: integer('updated_at').notNull(),
   active: boolean('active').notNull().default(false),
+});
+
+// Telegram native live locations are separate from client-encrypted positions.
+export const nativeLivePositions = table('native_live_positions', {
+  ownerId: integer('owner_id').primaryKey(),
+  messageId: integer('message_id').notNull(),
+  startedAt: integer('started_at').notNull(),
+  eventAt: integer('event_at').notNull(),
+  updateId: integer('update_id').notNull(),
+  latitude: real('latitude'),
+  longitude: real('longitude'),
+  accuracy: real('accuracy'),
+  expiresAt: integer('expires_at'),
+  active: boolean('active').notNull().default(false),
+});
+
+export const nativeLocationGrants = table('native_location_grants', {
+  id: text('id').primaryKey(),
+  ownerId: integer('owner_id').notNull(),
+  viewerId: integer('viewer_id').notNull(),
 });
