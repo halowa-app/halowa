@@ -12,6 +12,7 @@ This changes the earlier encrypted inline-query and TDLib approach. Those protot
 4. `getNativeLocations` reads at most 50 requested owner IDs for the authenticated Mini App user. It returns another person's point only if the contact invitation was accepted and the owner explicitly granted that viewer access. `setNativeLocationGrant` manages the separate grant. Disconnecting a contact removes grants in both directions.
 5. The user stops the native share in the Telegram chat. Removing a grant immediately blocks future reads by that viewer, but it does not stop Telegram from delivering the owner's live-location edits to the bot.
 6. The Mini App fetches authorized locations when opened and every 15 seconds while visible. This polling does not control how often Telegram itself updates the native live location.
+7. `/widget` sends a Telegram chat widget. While that widget is visible in the user's private bot chat, `widget_query` requests fetch only the viewer's own and authorized contacts' latest points. Its small vector preview is schematic; the button below opens the full OpenStreetMap Mini App. `/demo` sends the same widget with fictional points and a demo Mini App button.
 
 ## Mini App contact flow
 
@@ -29,7 +30,8 @@ Both people open the Halo Mini App once and copy their own numeric Halo ID from 
 - `tgcloud/endpoints/getNativeLocations.js`, `setNativeLocationGrant.js`: authenticated Mini App calls.
 - `tgcloud/tasks/pruneNativeLocations.js`: hourly cleanup of stale coordinates.
 - `tgcloud/endpoints/listNativeContacts.js`, `inviteNativeContact.js`, `respondNativeContact.js`, `removeNativeContact.js`: Mini App contact flow.
-- `miniapp/`: Telegram Mini App with the existing OpenStreetMap/OpenFreeMap map palette and live marker polling.
+- `miniapp/`: Telegram Mini App with the existing OpenStreetMap/OpenFreeMap map palette, live marker polling, and visible signal controls. The press-and-hold and phrase sends run only as simulations in demo mode until the requested encryption transport is selected and implemented.
+- `tgcloud/lib/mapWidget.js`, `tgcloud/handlers/widget_query.js`: private-chat map widget with authenticated, grant-checked location refresh.
 - `test/nativeLocation.test.mjs`: local event and visibility tests.
 - `client/`, `tgcloud/handlers/inline_query.js`, `../src/telegram/`, and native TDLib bridges: preparatory code for the previous standalone-client design, not wired to the Mini App.
 
@@ -37,10 +39,10 @@ Both people open the Halo Mini App once and copy their own numeric Halo ID from 
 
 - Check the Mini App on two actual Telegram accounts and improve the numeric-ID invitation flow. The bot's launch button opens the hosted Mini App; BotFather can additionally register it as the bot's main Mini App.
 - Validate on two real Telegram accounts that Android and iOS send initial updates, edits, and stop events to the bot, including while Telegram is in the background. No device-level end-to-end test has been completed.
-- Implement the press-and-hold bipper and decide its encryption and delivery design. A bot chat or Mini App call is not a Telegram Secret Chat.
+- Implement encrypted delivery and receipt of the press-and-hold bipper and preset phrases. Their Mini App screens are visible, but real sends are disabled. A bot chat or Mini App call is not a Telegram Secret Chat; the earlier TDLib prototype does not make Secret Chats accessible from the Mini App.
 
 ## Checks and deployment
 
 Run `npm test` in this directory. The Serverless CLI Access credential lives in ignored `.tgcloud/credentials`; never commit or paste it. Check `npx tgcloud fetch` before changes, then `npx tgcloud status`. A code push does not migrate SQLite automatically: inspect `npx tgcloud migrate --dry-run`, apply reviewed additions with `npx tgcloud migrate --safe`, then `npx tgcloud push`. `npx tgcloud webhook` confirms that `message` and `edited_message` are enabled. `npx tgcloud run endpoints/getNativeLocations '{ownerIds:[]}' --ctx '{initData:{user:{id:123456789}}}'` can check the endpoint with a synthetic identity without writing coordinates.
 
-For a visual demo without database writes, send `/demo` to `@halowa_bot` and use the returned Mini App button, or open `https://app8604796650.tgcloud.ai/?demo=1` directly. The Mini App uses in-memory fictional people and positions for that browser tab. Removing `?demo=1` restores the real Telegram flow.
+For a visual demo without database writes, send `/demo` to `@halowa_bot` to receive the fictional map widget and Mini App button, or open `https://app8604796650.tgcloud.ai/?demo=1` directly. The Mini App uses in-memory fictional people and positions for that browser tab. Its Signals tab simulates hold confirmation and preset phrases without sending messages. Removing `?demo=1` restores the real Telegram flow.

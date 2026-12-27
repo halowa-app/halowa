@@ -4,7 +4,7 @@ Halo is a hybrid iOS and Android prototype for a private circle, an OpenStreetMa
 
 ## Current state
 
-The web and Capacitor interface still uses a local Node API. It is **not yet a Telegram client**. The Telegram migration is in [`telegram/README.md`](telegram/README.md), with native TDLib bridges, an account sign-in screen, and a direct in-app Serverless connection check. The Telegram Serverless bot, schema, and health check are deployed, but the map, contacts, and chat screens still use the local API. Android and iOS builds still need TDLib binaries and Telegram application credentials. The existing interface should be treated as a prototype, not a dependable personal safety service.
+The original web and Capacitor interface still uses a local Node API. A separate Telegram Mini App is deployed from [`telegram/`](telegram/README.md), with a Serverless bot, latest-only live locations, contact approval, and a map. The old TDLib bridge is preparatory code for a different client architecture and is not part of the Mini App. Encrypted bippers and chat are not yet connected to the Mini App. Neither interface should be treated as a dependable personal safety service yet.
 
 The local API stores accounts and encrypted messages in `server/data.json`. It keeps only the latest encrypted position for each sender/recipient pair in `server/data.json.locations.sqlite`; the previous seven-day location history is removed and migrated to one latest point per pair. These data files are ignored by Git.
 

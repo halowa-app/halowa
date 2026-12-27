@@ -99,9 +99,7 @@ function MapCanvas({ people, positions, own, ownName, onLocate }: { people: Pers
         existing.getPopup()?.setText(`${person.name} · position partagée ${ago(position.at)}`);
         const previous = existing.getLngLat();
         if (previous.lng !== position.lng || previous.lat !== position.lat) {
-          existing.getElement().classList.add('map-person-moving');
           existing.setLngLat([position.lng, position.lat]);
-          window.setTimeout(() => existing.getElement().classList.remove('map-person-moving'), 1800);
         }
         nextMarkers.set(person.id, existing);
         return;
@@ -124,7 +122,7 @@ function MapCanvas({ people, positions, own, ownName, onLocate }: { people: Pers
       avatar.className = 'avatar avatar-md avatar-0 map-me-avatar';
       avatar.textContent = initials(ownName);
       node.append(avatar);
-      nextMarkers.set('__own__', new maplibregl.Marker({ element: node, anchor: 'top', offset: [0, -12] }).setLngLat([own.lng, own.lat]).addTo(map.current));
+      nextMarkers.set('__own__', new maplibregl.Marker({ element: node, anchor: 'center' }).setLngLat([own.lng, own.lat]).addTo(map.current));
       }
     }
     for (const [id, marker] of markers.current) if (!nextMarkers.has(id)) marker.remove();

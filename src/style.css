@@ -33,4 +33,6 @@
 .share-retention-note{font-size:11px;line-height:1.5;color:#6d8978;background:#edf4ee;border-radius:11px;padding:10px 12px}
 @font-face{font-family:'SF Pro Rounded';src:url('/fonts/SF-Pro-Rounded-Regular.otf') format('opentype');font-style:normal;font-weight:400;font-display:swap}
 .map-page,.map-page h1,.map-page h2,.map-person,.map-me{font-family:'SF Pro Rounded','Outfit',sans-serif;font-synthesis:weight}
-.map-person-moving{transition:transform 1.8s ease-out}
+.map-me{width:42px;height:42px}
+.map-me svg{left:-20px;top:9px}
+.map-me .map-me-avatar{left:50%;top:50%}

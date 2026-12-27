@@ -8,7 +8,9 @@ maplibregl.setWorkerUrl(mapWorkerUrl);
 
 const webApp = window.Telegram?.WebApp;
 const $ = id => document.getElementById(id);
-const state = { self: null, contacts: [], positions: [], markers: new Map(), map: null, focused: false };
+const state = { self: null, contacts: [], positions: [], markers: new Map(), map: null, focused: false,
+  signalRecipients: new Set(), signalText: null };
+const signalPhrases = ['Je suis bien arrivé·e.', 'Je pense à toi.', 'Tu me manques.', 'Tout va bien.', 'Je suis en sécurité.'];
 
 function setStatus(message, error = false) {
   $('status').textContent = message;
@@ -73,7 +75,7 @@ function renderMarkers() {
         node.append(glow);
       }
       node.append(create('span', 'marker-avatar', initials(person.name)));
-      marker = new maplibregl.Marker({ element: node, anchor: own ? 'top' : 'center', offset: own ? [0, -12] : [0, 0] })
+      marker = new maplibregl.Marker({ element: node, anchor: 'center' })
         .setLngLat([point.longitude, point.latitude])
         .setPopup(new maplibregl.Popup({ offset: 20 }).setText(`${person.name} · ${elapsed(point.updatedAt)}`))
         .addTo(state.map);
@@ -159,6 +161,100 @@ function renderContacts() {
   }
 }
 
+function renderSignals() {
+  const people = state.contacts.filter(contact => contact.status === 'approved');
+  const ids = new Set(people.map(person => person.id));
+  for (const id of state.signalRecipients) if (!ids.has(id)) state.signalRecipients.delete(id);
+  const recipients = $('signal-recipients');
+  recipients.replaceChildren();
+  if (!people.length) recipients.append(create('p', 'empty', 'Ajoutez un contact approuvé pour préparer un signal.'));
+  for (const person of people) {
+    const label = create('label', 'signal-recipient');
+    const checkbox = create('input');
+    checkbox.type = 'checkbox';
+    checkbox.checked = state.signalRecipients.has(person.id);
+    checkbox.addEventListener('change', () => checkbox.checked ? state.signalRecipients.add(person.id) : state.signalRecipients.delete(person.id));
+    label.append(checkbox, create('span', '', person.name));
+    recipients.append(label);
+  }
+  const phrases = $('signal-phrases');
+  phrases.replaceChildren();
+  for (const phrase of signalPhrases) phrases.append(button(phrase, () => openSignalModal(phrase), 'signal-phrase'));
+  $('hold-signal').disabled = !demoMode || !people.length;
+  $('signal-note').textContent = demoMode ? 'Démo : appuyez trois secondes. Aucun message ne sera envoyé.' : 'Envoi chiffré indisponible dans cette version de la Mini App.';
+}
+
+function openSignalModal(phrase) {
+  state.signalText = phrase;
+  $('signal-message').textContent = phrase;
+  const choices = $('signal-choices');
+  choices.replaceChildren();
+  for (const person of state.contacts.filter(contact => contact.status === 'approved')) {
+    const label = create('label', 'signal-recipient');
+    const checkbox = create('input');
+    checkbox.type = 'checkbox';
+    checkbox.checked = state.signalRecipients.has(person.id);
+    checkbox.addEventListener('change', () => checkbox.checked ? state.signalRecipients.add(person.id) : state.signalRecipients.delete(person.id));
+    label.append(checkbox, create('span', '', person.name));
+    choices.append(label);
+  }
+  $('signal-send').disabled = !demoMode;
+  $('signal-modal-note').textContent = demoMode ? 'Simulation uniquement : aucun envoi réel.' : 'Les messages chiffrés ne sont pas encore reliés à la Mini App.';
+  $('signal-modal').classList.remove('hidden');
+}
+
+function closeSignalModal(preserveNote = false) {
+  const note = $('signal-note').textContent;
+  state.signalText = null;
+  $('signal-modal').classList.add('hidden');
+  renderSignals();
+  if (preserveNote) $('signal-note').textContent = note;
+}
+
+function simulateSignal(phrase) {
+  const count = state.signalRecipients.size;
+  if (!count) {
+    $('signal-note').textContent = 'Choisissez au moins un contact.';
+    return false;
+  }
+  $('signal-note').textContent = `Démo : « ${phrase} » confirmé pour ${count} proche${count > 1 ? 's' : ''}. Aucun envoi réel.`;
+  setStatus('Signal fictif confirmé.');
+  return true;
+}
+
+function initializeHold() {
+  const hold = $('hold-signal');
+  let startedAt = 0;
+  let animation = 0;
+  const reset = () => {
+    startedAt = 0;
+    cancelAnimationFrame(animation);
+    hold.style.setProperty('--hold-progress', '0%');
+  };
+  const tick = () => {
+    if (!startedAt) return;
+    const progress = Math.min(1, (performance.now() - startedAt) / 3000);
+    hold.style.setProperty('--hold-progress', `${progress * 100}%`);
+    if (progress === 1) {
+      reset();
+      simulateSignal('Je vais bien.');
+      return;
+    }
+    animation = requestAnimationFrame(tick);
+  };
+  hold.addEventListener('pointerdown', event => {
+    if (hold.disabled || !state.signalRecipients.size) {
+      $('signal-note').textContent = 'Choisissez d’abord les contacts qui recevront ce signe.';
+      return;
+    }
+    hold.setPointerCapture(event.pointerId);
+    startedAt = performance.now();
+    animation = requestAnimationFrame(tick);
+  });
+  for (const name of ['pointerup', 'pointercancel', 'lostpointercapture']) hold.addEventListener(name, reset);
+  document.addEventListener('visibilitychange', () => { if (document.hidden) reset(); });
+}
+
 async function loadPositions() {
   if (!state.self || document.hidden) return;
   const ownerIds = [state.self.id, ...state.contacts.filter(contact => contact.status === 'approved').map(contact => contact.id)].slice(0, 50);
@@ -178,14 +274,18 @@ async function loadContacts() {
   state.self = result.self;
   state.contacts = result.contacts || [];
   renderContacts();
+  renderSignals();
   await loadPositions();
 }
 
 function showTab(tab) {
   const contacts = tab === 'contacts';
-  $('tab-map').classList.toggle('active', !contacts);
+  const signals = tab === 'signals';
+  $('tab-map').classList.toggle('active', !contacts && !signals);
+  $('tab-signals').classList.toggle('active', signals);
   $('tab-contacts').classList.toggle('active', contacts);
-  $('map-panel').classList.toggle('hidden', contacts);
+  $('map-panel').classList.toggle('hidden', contacts || signals);
+  $('signals-panel').classList.toggle('hidden', !signals);
   $('contacts-panel').classList.toggle('hidden', !contacts);
 }
 
@@ -205,7 +305,12 @@ function initialize() {
   $('open-bot').addEventListener('click', () => demoMode ? setStatus('Mode démo : aucune position n’est transmise.') : openBot());
   $('refresh').addEventListener('click', () => loadContacts().catch(error => setStatus(error.message, true)));
   $('tab-map').addEventListener('click', () => showTab('map'));
+  $('tab-signals').addEventListener('click', () => showTab('signals'));
   $('tab-contacts').addEventListener('click', () => showTab('contacts'));
+  $('signal-close').addEventListener('click', () => closeSignalModal());
+  $('signal-modal').addEventListener('click', event => { if (event.target === $('signal-modal')) closeSignalModal(); });
+  $('signal-send').addEventListener('click', () => { if (state.signalText && simulateSignal(state.signalText)) closeSignalModal(true); });
+  initializeHold();
   $('copy-id').addEventListener('click', async () => {
     try { await navigator.clipboard.writeText(String(state.self.id)); setStatus('Identifiant copié.'); }
     catch { setStatus('Copie impossible sur cet appareil.', true); }
