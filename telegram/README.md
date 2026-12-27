@@ -12,7 +12,7 @@ This changes the earlier encrypted inline-query and TDLib approach. Those protot
 4. `getNativeLocations` reads at most 50 requested owner IDs for the authenticated Mini App user. It returns another person's point only if the contact invitation was accepted and the owner explicitly granted that viewer access. `setNativeLocationGrant` manages the separate grant. Disconnecting a contact removes grants in both directions.
 5. The user stops the native share in the Telegram chat. Removing a grant immediately blocks future reads by that viewer, but it does not stop Telegram from delivering the owner's live-location edits to the bot.
 6. The Mini App fetches authorized locations when opened and every 15 seconds while visible. This polling does not control how often Telegram itself updates the native live location.
-7. `/widget` sends a Telegram chat widget. While that widget is visible in the user's private bot chat, `widget_query` requests fetch only the viewer's own and authorized contacts' latest points. Its small vector preview is schematic; the button below opens the full OpenStreetMap Mini App. `/demo` sends the same widget with fictional points and a demo Mini App button.
+7. `/widget` sends a Telegram chat widget. While that widget is visible in the user's private bot chat, `widget_query` requests fetch only the viewer's own and authorized contacts' latest points. Its small vector preview is schematic; a separate message opens the full OpenStreetMap Mini App. `/demo` sends the same widget with fictional points and a separate demo Mini App button. If Telegram rejects the widget, the bot replies with the Mini App button instead. `/status` checks the message handler without sending a widget.
 
 ## Mini App contact flow
 
