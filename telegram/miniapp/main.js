@@ -2,6 +2,7 @@ import * as maplibregl from 'maplibre-gl';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import mapWorkerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url';
 import './style.css';
+import { demoCall, demoMode } from './demo.js';
 
 maplibregl.setWorkerUrl(mapWorkerUrl);
 
@@ -16,6 +17,10 @@ function setStatus(message, error = false) {
 
 function call(name, input = {}) {
   return new Promise((resolve, reject) => {
+    if (demoMode) {
+      try { return resolve(demoCall(name, input)); }
+      catch (error) { return reject(error); }
+    }
     if (!webApp?.initData || !webApp?.Serverless?.call) return reject(new Error('Ouvrez Halo depuis son bouton dans Telegram.'));
     webApp.Serverless.call(name, input, (error, result) => error ? reject(new Error(error.message || 'Erreur de connexion.')) : resolve(result));
   });
@@ -185,6 +190,10 @@ function showTab(tab) {
 }
 
 function initialize() {
+  if (demoMode) {
+    $('demo-badge').classList.remove('hidden');
+    $('open-bot').textContent = 'Démo';
+  }
   state.map = new maplibregl.Map({ container: 'map', style: '/map-style.json', center: [2.3522, 48.8566], zoom: 5.5, attributionControl: false });
   state.map.addControl(new maplibregl.AttributionControl({ compact: true }), 'bottom-right');
   state.map.on('error', event => { if (event.error) console.error('Map error', event.error); });
@@ -193,7 +202,7 @@ function initialize() {
     if (point) state.map.flyTo({ center: [point.longitude, point.latitude], zoom: 15 });
     else setStatus('Aucune position disponible pour le moment.');
   });
-  $('open-bot').addEventListener('click', openBot);
+  $('open-bot').addEventListener('click', () => demoMode ? setStatus('Mode démo : aucune position n’est transmise.') : openBot());
   $('refresh').addEventListener('click', () => loadContacts().catch(error => setStatus(error.message, true)));
   $('tab-map').addEventListener('click', () => showTab('map'));
   $('tab-contacts').addEventListener('click', () => showTab('contacts'));

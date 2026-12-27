@@ -42,3 +42,5 @@ Both people open the Halo Mini App once and copy their own numeric Halo ID from 
 ## Checks and deployment
 
 Run `npm test` in this directory. The Serverless CLI Access credential lives in ignored `.tgcloud/credentials`; never commit or paste it. Check `npx tgcloud fetch` before changes, then `npx tgcloud status`. A code push does not migrate SQLite automatically: inspect `npx tgcloud migrate --dry-run`, apply reviewed additions with `npx tgcloud migrate --safe`, then `npx tgcloud push`. `npx tgcloud webhook` confirms that `message` and `edited_message` are enabled. `npx tgcloud run endpoints/getNativeLocations '{ownerIds:[]}' --ctx '{initData:{user:{id:123456789}}}'` can check the endpoint with a synthetic identity without writing coordinates.
+
+For a visual demo without Telegram or database writes, open `https://app8604796650.tgcloud.ai/?demo=1`. The Mini App uses in-memory fictional people and positions for that browser tab. Removing `?demo=1` restores the real Telegram flow.
