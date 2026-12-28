@@ -30,7 +30,7 @@ Both people open the Halo Mini App once and copy their own numeric Halo ID from 
 - `tgcloud/endpoints/getNativeLocations.js`, `setNativeLocationGrant.js`: authenticated Mini App calls.
 - `tgcloud/tasks/pruneNativeLocations.js`: hourly cleanup of stale coordinates.
 - `tgcloud/endpoints/listNativeContacts.js`, `inviteNativeContact.js`, `respondNativeContact.js`, `removeNativeContact.js`: Mini App contact flow.
-- `miniapp/`: Telegram Mini App with the existing OpenStreetMap/OpenFreeMap map palette, live marker polling, and visible signal controls. The press-and-hold and phrase sends run only as simulations in demo mode until the requested encryption transport is selected and implemented.
+- `miniapp/`: Telegram Mini App with a dedicated "Je vais bien" landing screen, a circular three-second hold control, Telegram haptic feedback, the existing OpenStreetMap/OpenFreeMap map, and live marker polling. The press-and-hold and phrase sends run only as simulations in demo mode until the requested encryption transport is selected and implemented.
 - `tgcloud/lib/mapWidget.js`: dormant widget prototype retained for a future change in Telegram availability; it is not called by current bot commands.
 - `test/nativeLocation.test.mjs`: local event and visibility tests.
 - `client/`, `tgcloud/handlers/inline_query.js`, `../src/telegram/`, and native TDLib bridges: preparatory code for the previous standalone-client design, not wired to the Mini App.

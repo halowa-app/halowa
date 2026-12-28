@@ -8,10 +8,10 @@
     <script src="https://telegram.org/js/telegram-web-app.js"></script>
   </head>
   <body>
-    <div id="app">
+    <div id="app" class="view-signals">
       <div id="map" aria-label="Carte Halo"></div>
       <header class="topbar">
-        <div class="brand"><span class="brand-mark">✳</span><div><strong>halo</strong><small>La carte de votre cercle</small></div></div>
+        <div class="brand"><span class="brand-mark">✳</span><div><strong>halo</strong><small>Un lien avec vos proches</small></div></div>
         <div class="top-pills"><span id="demo-badge" class="demo-badge hidden">DÉMO · données fictives</span><span class="privacy-pill">Cercle privé</span></div>
       </header>
       <button id="locate" class="locate" type="button" aria-label="Centrer la carte">⌖</button>
@@ -19,22 +19,23 @@
         <div class="handle"></div>
         <div class="sheet-head"><div><span class="eyebrow">RESTER PROCHES</span><h1>Votre cercle</h1></div><button id="refresh" class="round-button" type="button" aria-label="Actualiser">↻</button></div>
         <p id="status" class="status" role="status">Connexion à Telegram…</p>
-        <div class="tabs"><button id="tab-map" class="tab active" type="button">Carte</button><button id="tab-signals" class="tab" type="button">Signaux</button><button id="tab-contacts" class="tab" type="button">Contacts</button></div>
-        <section id="map-panel" class="panel">
+        <div class="tabs" role="tablist" aria-label="Navigation Halo"><button id="tab-signals" class="tab active" type="button" role="tab" aria-selected="true" aria-controls="signals-panel">Je vais bien</button><button id="tab-map" class="tab" type="button" role="tab" aria-selected="false" aria-controls="map-panel">Carte</button><button id="tab-contacts" class="tab" type="button" role="tab" aria-selected="false" aria-controls="contacts-panel">Contacts</button></div>
+        <section id="map-panel" class="panel hidden" role="tabpanel" aria-labelledby="tab-map">
           <div class="share-card"><span class="share-icon">↗</span><div><strong>Partager ma position</strong><small>Activez la position en direct dans le chat du bot.</small></div><button id="open-bot" class="small-button" type="button">Ouvrir</button></div>
           <div id="people" class="people"></div>
           <p class="footnote">Seule la dernière position est conservée. Telegram choisit la fréquence des mises à jour. Pour arrêter, stoppez le partage dans la conversation avec le bot.</p>
         </section>
-        <section id="signals-panel" class="panel hidden">
-          <div class="signal-intro"><span class="eyebrow">UN GESTE POUR RASSURER</span><h2>Un signe suffit.</h2><p>Choisissez vos proches, puis maintenez le bouton trois secondes pour confirmer « Je vais bien ».</p></div>
+        <section id="signals-panel" class="panel" role="tabpanel" aria-labelledby="tab-signals">
+          <div class="signal-intro"><span class="eyebrow">UN GESTE POUR RASSURER</span><h2>Je vais bien.</h2><p>Un signe simple pour rassurer les personnes que vous choisissez.</p></div>
+          <div class="signal-recipient-head"><span>À qui envoyer ce signe ?</span><span>Votre cercle approuvé</span></div>
           <div id="signal-recipients" class="signal-recipients"></div>
-          <button id="hold-signal" class="hold-signal" type="button"><span class="hold-fill"></span><span class="hold-copy"><strong>Je vais bien</strong><small>Maintenir 3 secondes pour confirmer</small></span></button>
-          <p id="signal-note" class="signal-note"></p>
-          <h3 class="signal-heading">Les mots tout prêts</h3>
+          <div class="hold-stage"><span class="hold-pulse hold-pulse-one" aria-hidden="true"></span><span class="hold-pulse hold-pulse-two" aria-hidden="true"></span><button id="hold-signal" class="hold-signal" type="button" aria-label="Maintenir trois secondes pour confirmer Je vais bien"><span class="hold-fill"></span><span class="hold-copy"><span class="hold-symbol" aria-hidden="true">✓</span><strong>Je vais bien</strong><small>Maintenir 3 secondes</small></span></button></div>
+          <p id="signal-note" class="signal-note" role="status"></p>
+          <h3 class="signal-heading">D’autres petits signes</h3>
           <div id="signal-phrases" class="signal-phrases"></div>
           <p class="footnote">Les signaux chiffrés de la version Telegram sont en cours de raccordement. La démo simule leur envoi, sans contacter personne.</p>
         </section>
-        <section id="contacts-panel" class="panel hidden">
+        <section id="contacts-panel" class="panel hidden" role="tabpanel" aria-labelledby="tab-contacts">
           <div class="identity-card"><div><small>VOTRE IDENTIFIANT HALO</small><strong id="my-id">—</strong><span>Partagez-le uniquement avec une personne de confiance.</span></div><button id="copy-id" class="small-button" type="button">Copier</button></div>
           <form id="invite-form" class="invite-form"><label for="invite-id">Ajouter une personne</label><div><input id="invite-id" inputmode="numeric" autocomplete="off" placeholder="Son identifiant Halo" required /><button type="submit">Inviter</button></div><small>Elle doit avoir ouvert Halo une première fois.</small></form>
           <div id="contacts" class="contacts"></div>

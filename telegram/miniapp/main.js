@@ -9,7 +9,7 @@ maplibregl.setWorkerUrl(mapWorkerUrl);
 const webApp = window.Telegram?.WebApp;
 const $ = id => document.getElementById(id);
 const state = { self: null, contacts: [], positions: [], markers: new Map(), map: null, focused: false,
-  signalRecipients: new Set(), signalText: null };
+  signalRecipients: new Set(), signalText: null, demoRecipientsInitialized: false };
 const signalPhrases = ['Je suis bien arrivé·e.', 'Je pense à toi.', 'Tu me manques.', 'Tout va bien.', 'Je suis en sécurité.'];
 
 function setStatus(message, error = false) {
@@ -165,6 +165,10 @@ function renderSignals() {
   const people = state.contacts.filter(contact => contact.status === 'approved');
   const ids = new Set(people.map(person => person.id));
   for (const id of state.signalRecipients) if (!ids.has(id)) state.signalRecipients.delete(id);
+  if (demoMode && people.length && !state.demoRecipientsInitialized) {
+    for (const person of people.slice(0, 2)) state.signalRecipients.add(person.id);
+    state.demoRecipientsInitialized = true;
+  }
   const recipients = $('signal-recipients');
   recipients.replaceChildren();
   if (!people.length) recipients.append(create('p', 'empty', 'Ajoutez un contact approuvé pour préparer un signal.'));
@@ -180,8 +184,8 @@ function renderSignals() {
   const phrases = $('signal-phrases');
   phrases.replaceChildren();
   for (const phrase of signalPhrases) phrases.append(button(phrase, () => openSignalModal(phrase), 'signal-phrase'));
-  $('hold-signal').disabled = !demoMode || !people.length;
-  $('signal-note').textContent = demoMode ? 'Démo : appuyez trois secondes. Aucun message ne sera envoyé.' : 'Envoi chiffré indisponible dans cette version de la Mini App.';
+  $('hold-signal').disabled = !people.length;
+  $('signal-note').textContent = demoMode ? 'Démo : maintenez trois secondes. Aucun message réel ne sera envoyé.' : 'Envoi chiffré indisponible pour le moment. Ce bouton ne prévient pas encore vos proches.';
 }
 
 function openSignalModal(phrase) {
@@ -222,22 +226,40 @@ function simulateSignal(phrase) {
   return true;
 }
 
+function haptic(kind) {
+  try {
+    if (kind === 'success') webApp?.HapticFeedback?.notificationOccurred('success');
+    else if (kind === 'error') webApp?.HapticFeedback?.notificationOccurred('error');
+    else if (kind === 'step') webApp?.HapticFeedback?.selectionChanged();
+    else webApp?.HapticFeedback?.impactOccurred('light');
+    if (!webApp?.HapticFeedback) navigator.vibrate?.(kind === 'success' ? [25, 50, 25] : kind === 'error' ? 45 : 12);
+  } catch { /* Haptics are optional on unsupported devices. */ }
+}
+
 function initializeHold() {
   const hold = $('hold-signal');
   let startedAt = 0;
   let animation = 0;
+  let lastStep = 0;
   const reset = () => {
     startedAt = 0;
+    lastStep = 0;
     cancelAnimationFrame(animation);
     hold.style.setProperty('--hold-progress', '0%');
+    hold.classList.remove('holding');
   };
   const tick = () => {
     if (!startedAt) return;
     const progress = Math.min(1, (performance.now() - startedAt) / 3000);
     hold.style.setProperty('--hold-progress', `${progress * 100}%`);
+    const step = Math.min(3, Math.floor(progress * 4));
+    if (step > lastStep) {
+      lastStep = step;
+      haptic('step');
+    }
     if (progress === 1) {
       reset();
-      simulateSignal('Je vais bien.');
+      if (simulateSignal('Je vais bien.')) haptic('success');
       return;
     }
     animation = requestAnimationFrame(tick);
@@ -245,10 +267,19 @@ function initializeHold() {
   hold.addEventListener('pointerdown', event => {
     if (hold.disabled || !state.signalRecipients.size) {
       $('signal-note').textContent = 'Choisissez d’abord les contacts qui recevront ce signe.';
+      haptic('error');
       return;
     }
+    if (!demoMode) {
+      $('signal-note').textContent = 'L’envoi chiffré n’est pas encore disponible. Aucun signe ne sera envoyé.';
+      haptic('error');
+      return;
+    }
+    event.preventDefault();
     hold.setPointerCapture(event.pointerId);
     startedAt = performance.now();
+    hold.classList.add('holding');
+    haptic('start');
     animation = requestAnimationFrame(tick);
   });
   for (const name of ['pointerup', 'pointercancel', 'lostpointercapture']) hold.addEventListener(name, reset);
@@ -281,12 +312,18 @@ async function loadContacts() {
 function showTab(tab) {
   const contacts = tab === 'contacts';
   const signals = tab === 'signals';
+  $('app').classList.remove('view-map', 'view-signals', 'view-contacts');
+  $('app').classList.add(`view-${tab}`);
   $('tab-map').classList.toggle('active', !contacts && !signals);
   $('tab-signals').classList.toggle('active', signals);
   $('tab-contacts').classList.toggle('active', contacts);
+  $('tab-map').setAttribute('aria-selected', String(!contacts && !signals));
+  $('tab-signals').setAttribute('aria-selected', String(signals));
+  $('tab-contacts').setAttribute('aria-selected', String(contacts));
   $('map-panel').classList.toggle('hidden', contacts || signals);
   $('signals-panel').classList.toggle('hidden', !signals);
   $('contacts-panel').classList.toggle('hidden', !contacts);
+  if (!contacts && !signals) requestAnimationFrame(() => state.map?.resize());
 }
 
 function initialize() {
@@ -307,6 +344,7 @@ function initialize() {
   $('tab-map').addEventListener('click', () => showTab('map'));
   $('tab-signals').addEventListener('click', () => showTab('signals'));
   $('tab-contacts').addEventListener('click', () => showTab('contacts'));
+  showTab('signals');
   $('signal-close').addEventListener('click', () => closeSignalModal());
   $('signal-modal').addEventListener('click', event => { if (event.target === $('signal-modal')) closeSignalModal(); });
   $('signal-send').addEventListener('click', () => { if (state.signalText && simulateSignal(state.signalText)) closeSignalModal(true); });
