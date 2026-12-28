@@ -1,7 +1,6 @@
 import { api } from 'sdk';
 import { nativeLocationEvent } from '../lib/nativeLocation.js';
 import { nativeStore } from '../lib/nativeStore.js';
-import { demoWidgetPoints, mapWidgetHtml } from '../lib/mapWidget.js';
 
 const welcome = [
   'Halo est connecté.',
@@ -11,7 +10,7 @@ const welcome = [
   'Halo conserve uniquement ta dernière position en direct. Elle sera visible dans la carte Halo uniquement par les contacts que tu auras acceptés et autorisés. Telegram et ce bot reçoivent les coordonnées en clair ; ce partage n’est pas un Secret Chat.',
   '',
   'Ouvre Halo avec le bouton ci-dessous pour voir la carte et choisir les contacts autorisés.',
-  'Envoie /widget pour un aperçu de ton cercle dans ce chat, ou /demo pour un widget et une carte fictifs.',
+  'Envoie /widget pour ouvrir la carte de ton cercle, ou /demo pour essayer la carte avec des données fictives.',
 ].join('\n');
 
 const miniAppUrl = 'https://app8604796650.tgcloud.ai/';
@@ -36,27 +35,11 @@ export default async function (message, ctx) {
   }
   if (message.chat.type === 'private' && ['/demo', '/demo@halowa_bot', '/widget', '/widget@halowa_bot'].includes(command)) {
     const demo = command.startsWith('/demo');
-    try {
-      await api.sendWidget({
-        chat_id: message.chat.id,
-        html: mapWidgetHtml(demo),
-        height: 224,
-        ...(demo ? { chat_data: JSON.stringify(demoWidgetPoints) } : {}),
-        allow_queries: !demo,
-        caption: demo ? 'Démo Halo : positions fictives, sans enregistrement.' : 'Aperçu de vos positions autorisées.',
-      });
-    } catch (error) {
-      console.error('Halo widget send failed', error);
-      await api.sendMessage({
-        chat_id: message.chat.id,
-        text: 'Le widget ne s’est pas affiché. La carte Halo reste accessible avec le bouton ci-dessous.',
-        reply_markup: miniAppButton(demo),
-      });
-      return;
-    }
     await api.sendMessage({
       chat_id: message.chat.id,
-      text: demo ? 'Ouvre la démo Halo pour essayer la carte et les signaux fictifs.' : 'Ouvre la carte Halo pour voir ton cercle.',
+      text: demo
+        ? 'Démo Halo : ouvre la carte et les signaux fictifs. Aucun message ni position réelle ne sera envoyé.'
+        : 'Ouvre la carte Halo pour voir ton cercle. Telegram bloque actuellement les widgets intégrés au chat pour les bots ordinaires.',
       reply_markup: miniAppButton(demo),
     });
     return;
