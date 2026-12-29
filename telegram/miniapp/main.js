@@ -3,15 +3,26 @@ import 'maplibre-gl/dist/maplibre-gl.css';
 import mapWorkerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url';
 import '@fontsource-variable/nunito';
 import './style.css';
-import { demoCall, demoMode } from './demo.js';
-import { loadLanguage, t, translateDocument } from './i18n.js';
+import { demoCall, demoInbox, demoMode } from './demo.js';
+import { currentLanguage, loadLanguage, t, translateDocument } from './i18n.js';
+import { SIGNAL_KINDS, receiveLocations, receiveSigns, registerDevice, sealLocation, sealSign } from './secure.js';
 
 maplibregl.setWorkerUrl(mapWorkerUrl);
 
 const webApp = window.Telegram?.WebApp;
 const $ = id => document.getElementById(id);
 const state = { self: null, contacts: [], positions: [], markers: new Map(), map: null, focused: false, tab: 'signals',
-  signalRecipients: new Set(), signalText: null, demoRecipientsInitialized: false, sheet: null };
+  signalRecipients: new Set(), signalKind: null, demoRecipientsInitialized: false, sheet: null, sending: false,
+  // 'plain': a Telegram message from the bot. 'sealed': end-to-end encrypted, read in Halo. Chosen per device.
+  signalMode: localStorage.getItem('halo.signalMode') === 'sealed' ? 'sealed' : 'plain',
+  // 'telegram': live location in the bot chat. 'halo': encrypted by this app, only while it is open. Stored on the server.
+  locationMode: 'telegram', inbox: [], ownPoint: null, locationWatch: null, lastLocationPush: 0, deviceReady: null };
+
+// Preset signs: the hold button is "fine", the phrase list follows t('phrases') in this order.
+const PHRASE_KINDS = SIGNAL_KINDS.slice(1);
+const phraseOf = kind => kind === 'fine' ? t('fineTitle') : t('phrases')[PHRASE_KINDS.indexOf(kind)];
+const nameOf = id => state.contacts.find(contact => contact.id === id)?.name || `Telegram ${id}`;
+const listOf = ids => new Intl.ListFormat(currentLanguage(), { type: 'conjunction' }).format(ids.map(nameOf));
 
 // One stroke family (24px grid, 2.25 stroke, round caps), authored inline so the Mini App stays dependency-free.
 const ICONS = {
@@ -288,35 +299,79 @@ function renderSignals() {
   for (const person of people) recipients.append(recipientChoice(person));
   const phrases = $('signal-phrases');
   phrases.replaceChildren();
-  for (const phrase of t('phrases')) {
-    const node = button('', () => openSignalModal(phrase), 'signal-phrase');
-    node.append(create('span', '', phrase), icon('send'));
+  for (const kind of PHRASE_KINDS) {
+    const node = button('', () => openSignalModal(kind), 'signal-phrase');
+    node.dataset.kind = kind;
+    node.append(create('span', '', phraseOf(kind)), icon('send'));
     phrases.append(node);
   }
   $('hold-signal').disabled = !people.length;
-  $('signal-note').textContent = demoMode ? t('demoHold') : t('sendUnavailable');
+  $('encrypt-signs').checked = state.signalMode === 'sealed';
+  $('signal-note').textContent = demoMode ? t('demoHold') : signalModeNote();
+  renderInbox();
 }
 
-function openSignalModal(phrase) {
-  state.signalText = phrase;
+const signalModeNote = () => t(state.signalMode === 'sealed' ? 'signNoteSealed' : 'signNotePlain');
+
+function renderInbox() {
+  const list = $('inbox-list');
+  list.replaceChildren();
+  $('inbox').classList.toggle('hidden', !state.inbox.length);
+  for (const item of state.inbox) {
+    const person = state.contacts.find(contact => contact.id === item.senderId) || { id: item.senderId, name: nameOf(item.senderId) };
+    const row = create('div', 'inbox-item');
+    const copy = create('span', 'inbox-copy');
+    copy.append(create('strong', '', person.name), create('span', '', phraseOf(item.kind)));
+    const meta = create('span', 'inbox-meta');
+    const lock = icon('lock');
+    lock.setAttribute('role', 'img');
+    lock.setAttribute('aria-label', t('inboxEncrypted'));
+    meta.append(lock, create('small', '', elapsed(item.at)));
+    row.append(avatar(person), copy, meta);
+    list.append(row);
+  }
+}
+
+const inboxKey = () => `halo.inbox.${state.self?.id}`;
+
+async function loadInbox() {
+  if (demoMode || !state.self) return;
+  try {
+    await state.deviceReady;
+    const { opened, unreadable } = await receiveSigns(call, state.self.id);
+    if (opened.length) {
+      const known = new Set(state.inbox.map(item => item.id));
+      state.inbox = [...opened.filter(item => !known.has(item.id)), ...state.inbox].sort((a, b) => b.at - a.at).slice(0, 30);
+      localStorage.setItem(inboxKey(), JSON.stringify(state.inbox));
+      haptic('success');
+    }
+    renderInbox();
+    if (unreadable) $('signal-note').textContent = t('inboxUnreadable');
+  } catch (error) {
+    console.warn('Halo inbox', error);
+  }
+}
+
+function openSignalModal(kind) {
+  state.signalKind = kind;
   state.modalReturnFocus = document.activeElement;
-  $('signal-message').textContent = phrase;
+  $('signal-message').textContent = phraseOf(kind);
   const choices = $('signal-choices');
   choices.replaceChildren();
   for (const person of state.contacts.filter(contact => contact.status === 'approved')) choices.append(recipientChoice(person));
-  $('signal-send').disabled = !demoMode;
-  $('signal-modal-note').textContent = demoMode ? t('simulationOnly') : t('encryptedNotReady');
+  $('signal-send').disabled = false;
+  $('signal-modal-note').textContent = demoMode ? t('simulationOnly') : signalModeNote();
   $('signal-modal').classList.remove('hidden');
   $('signal-close').focus();
 }
 
 function closeSignalModal(preserveNote = false) {
   const note = $('signal-note').textContent;
-  state.signalText = null;
+  state.signalKind = null;
   $('signal-modal').classList.add('hidden');
   renderSignals();
   if (preserveNote) $('signal-note').textContent = note;
-  const phrase = [...document.querySelectorAll('.signal-phrase')].find(node => node.textContent === state.modalReturnFocus?.textContent);
+  const phrase = [...document.querySelectorAll('.signal-phrase')].find(node => node.dataset.kind === state.modalReturnFocus?.dataset?.kind);
   (phrase || $('hold-signal')).focus({ preventScroll: true });
   state.modalReturnFocus = null;
 }
@@ -330,6 +385,38 @@ function simulateSignal(phrase) {
   $('signal-note').textContent = t('demoConfirmed', { phrase, n: count });
   setStatus(t('fakeSignalConfirmed'));
   return true;
+}
+
+// Sends for real outside the demo. Resolves to true when at least one person got the sign.
+async function sendSign(kind) {
+  const recipientIds = [...state.signalRecipients];
+  const note = $('signal-note');
+  if (!recipientIds.length) { note.textContent = t('pickAtLeastOne'); return false; }
+  if (demoMode) return simulateSignal(phraseOf(kind));
+  if (state.sending) return false;
+  state.sending = true;
+  note.textContent = t('signSending');
+  try {
+    const sealed = state.signalMode === 'sealed';
+    const result = sealed
+      ? await call('sendSignal', { mode: 'sealed', recipientIds,
+        envelopes: await sealSign(call, state.self.id, recipientIds, { kind, at: Date.now() }) })
+      : await call('sendSignal', { mode: 'plain', kind, recipientIds });
+    const reached = sealed ? recipientIds.filter(id => !result.noKey.includes(id)) : result.delivered;
+    const parts = [];
+    if (reached.length) parts.push(t('signSent', { n: reached.length }));
+    if (result.unreachable.length) parts.push(t(sealed ? 'sealedNoNotice' : 'signUnreachable', { names: listOf(result.unreachable) }));
+    if (result.noKey.length) parts.push(t('signNoKey', { names: listOf(result.noKey) }));
+    note.textContent = parts.join(' ');
+    if (!reached.length) haptic('error');
+    return reached.length > 0;
+  } catch (error) {
+    note.textContent = error.message;
+    haptic('error');
+    return false;
+  } finally {
+    state.sending = false;
+  }
 }
 
 function haptic(kind) {
@@ -376,10 +463,11 @@ function initializeHold() {
     }
     if (progress === 1) {
       reset();
-      if (simulateSignal(t('fineTitle'))) {
+      sendSign('fine').then(sent => {
+        if (!sent) return;
         haptic('success');
         celebrate();
-      }
+      });
       return;
     }
     animation = requestAnimationFrame(tick);
@@ -387,11 +475,6 @@ function initializeHold() {
   hold.addEventListener('pointerdown', event => {
     if (hold.disabled || !state.signalRecipients.size) {
       $('signal-note').textContent = t('pickFirst');
-      haptic('error');
-      return;
-    }
-    if (!demoMode) {
-      $('signal-note').textContent = t('notYetAvailable');
       haptic('error');
       return;
     }
@@ -490,8 +573,17 @@ async function loadPositions() {
   if (!state.self || document.hidden) return;
   const ownerIds = [state.self.id, ...state.contacts.filter(contact => contact.status === 'approved').map(contact => contact.id)].slice(0, 50);
   try {
-    const result = await call('getNativeLocations', { ownerIds });
-    state.positions = result.positions || [];
+    const [native, sealed] = await Promise.all([
+      call('getNativeLocations', { ownerIds }),
+      demoMode ? [] : state.deviceReady.then(() => receiveLocations(call, state.self.id)).catch(error => { console.warn('Halo sealed locations', error); return []; }),
+    ]);
+    // Newest point per person, whether it came from Telegram or was decrypted here; your own point comes from this device.
+    const latest = new Map();
+    for (const point of [...(native.positions || []), ...sealed, ...(state.ownPoint ? [state.ownPoint] : [])]) {
+      const previous = latest.get(point.ownerId);
+      if (!previous || point.updatedAt > previous.updatedAt) latest.set(point.ownerId, point);
+    }
+    state.positions = [...latest.values()];
     renderMarkers();
     renderPeople();
     setStatus(t('mapUpdated'));
@@ -504,9 +596,74 @@ async function loadContacts() {
   const result = await call('listNativeContacts');
   state.self = result.self;
   state.contacts = result.contacts || [];
+  if (!demoMode) state.locationMode = result.settings?.locationMode === 'halo' ? 'halo' : 'telegram';
+  if (!state.inbox.length) state.inbox = JSON.parse(localStorage.getItem(inboxKey()) || '[]');
+  renderPrivacy();
   renderContacts();
   renderSignals();
+  if (state.locationMode === 'halo') { startSealedSharing(); pushSealedLocation(true); }
+  else stopSealedSharing();
   await loadPositions();
+  loadInbox();
+}
+
+function renderPrivacy() {
+  const halo = state.locationMode === 'halo';
+  for (const input of document.querySelectorAll('input[name="location-mode"]')) input.checked = input.value === state.locationMode;
+  $('share-title').textContent = t(halo ? 'locationHalo' : 'shareTitle');
+  $('share-text').textContent = t(halo ? 'locationEncryptedOn' : 'shareText');
+  $('open-bot').classList.toggle('hidden', halo);
+  $('map-footnote').textContent = t(halo ? 'locationHaloHint' : 'mapFootnote');
+}
+
+// Encrypted location: read on this device, sealed for each contact you allow, only while Halo is visible.
+function startSealedSharing() {
+  if (demoMode || state.locationWatch !== null || document.hidden) return;
+  if (!navigator.geolocation) { setStatus(t('locationNeedsPermission'), true); return; }
+  state.locationWatch = navigator.geolocation.watchPosition(position => {
+    const { latitude, longitude, accuracy } = position.coords;
+    state.ownPoint = { ownerId: state.self.id, latitude, longitude, accuracy: Math.min(accuracy, 1500), updatedAt: Date.now(), sealed: true };
+    pushSealedLocation();
+  }, () => setStatus(t('locationNeedsPermission'), true), { enableHighAccuracy: true, maximumAge: 15_000, timeout: 30_000 });
+}
+
+function stopSealedSharing() {
+  if (state.locationWatch !== null) navigator.geolocation.clearWatch(state.locationWatch);
+  state.locationWatch = null;
+  state.ownPoint = null;
+}
+
+async function pushSealedLocation(force = false) {
+  if (demoMode || !state.ownPoint || state.locationMode !== 'halo') return;
+  if (!force && Date.now() - state.lastLocationPush < 30_000) return;
+  state.lastLocationPush = Date.now();
+  try {
+    const viewers = state.contacts.filter(contact => contact.status === 'approved' && contact.canSeeMe).map(contact => contact.id);
+    const { latitude, longitude, accuracy, updatedAt } = state.ownPoint;
+    const envelopes = await sealLocation(call, state.self.id, viewers, { latitude, longitude, accuracy, at: updatedAt });
+    await call('putSealedLocation', { envelopes });
+  } catch (error) {
+    console.warn('Halo sealed location', error);
+  }
+}
+
+async function chooseLocationMode(mode) {
+  if (mode === state.locationMode) return;
+  const previous = state.locationMode;
+  state.locationMode = mode;
+  renderPrivacy();
+  try {
+    if (!demoMode) await call('setLocationMode', { mode });
+    setStatus(t(mode === 'halo' ? 'locationHaloOn' : 'locationSaved'));
+    haptic('success');
+    if (mode === 'halo') { startSealedSharing(); pushSealedLocation(true); }
+    else stopSealedSharing();
+    loadPositions();
+  } catch (error) {
+    state.locationMode = previous;
+    renderPrivacy();
+    setStatus(error.message, true);
+  }
 }
 
 function showTab(tab) {
@@ -570,7 +727,23 @@ async function initialize() {
   $('signal-close').addEventListener('click', () => closeSignalModal());
   $('signal-modal').addEventListener('click', event => { if (event.target === $('signal-modal')) closeSignalModal(); });
   document.addEventListener('keydown', event => { if (event.key === 'Escape' && !$('signal-modal').classList.contains('hidden')) closeSignalModal(); });
-  $('signal-send').addEventListener('click', () => { if (state.signalText && simulateSignal(state.signalText)) closeSignalModal(true); });
+  $('signal-send').addEventListener('click', async () => {
+    if (!state.signalKind || state.sending) return;
+    $('signal-send').disabled = true;
+    const sent = await sendSign(state.signalKind);
+    $('signal-send').disabled = false;
+    if (sent) { haptic('success'); closeSignalModal(true); }
+    else $('signal-modal-note').textContent = $('signal-note').textContent;
+  });
+  $('encrypt-signs').addEventListener('change', event => {
+    state.signalMode = event.target.checked ? 'sealed' : 'plain';
+    localStorage.setItem('halo.signalMode', state.signalMode);
+    $('signal-note').textContent = demoMode ? t('demoHold') : signalModeNote();
+    haptic('step');
+  });
+  for (const input of document.querySelectorAll('input[name="location-mode"]')) {
+    input.addEventListener('change', () => { if (input.checked) chooseLocationMode(input.value); });
+  }
   initializeHold();
   $('copy-id').addEventListener('click', async () => {
     try { await navigator.clipboard.writeText(String(state.self.id)); setStatus(t('idCopied')); haptic('success'); }
@@ -583,9 +756,17 @@ async function initialize() {
   });
   webApp?.ready();
   webApp?.expand();
-  loadContacts().catch(error => setStatus(error.message, true));
+  if (demoMode) state.inbox = demoInbox();
+  // Publishing this device's public key lets contacts encrypt for it; the private key stays here.
+  state.deviceReady = demoMode ? Promise.resolve() : registerDevice(call).catch(error => console.warn('Halo device key', error));
+  loadContacts().then(() => {
+    if (new URLSearchParams(window.location.search).get('inbox') === '1') $('inbox').scrollIntoView({ block: 'start' });
+  }).catch(error => setStatus(error.message, true));
   window.setInterval(() => { if (!document.hidden) loadPositions(); }, 15_000);
-  document.addEventListener('visibilitychange', () => { if (!document.hidden) loadContacts().catch(error => setStatus(error.message, true)); });
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) stopSealedSharing();
+    else loadContacts().catch(error => setStatus(error.message, true));
+  });
 }
 
 initialize().catch(error => console.error('Halo failed to start', error));

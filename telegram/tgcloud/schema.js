@@ -52,6 +52,8 @@ export const nativeProfiles = table('native_profiles', {
   name: text('name').notNull(),
   username: text('username'),
   photoUrl: text('photo_url'),
+  // Telegram language of the person, so signs sent to them arrive in their language.
+  languageCode: text('language_code'),
   updatedAt: integer('updated_at').notNull(),
 });
 
@@ -66,4 +68,48 @@ export const inviteEvents = table('invite_events', {
   id: text('id').primaryKey(),
   requesterId: integer('requester_id').notNull(),
   createdAt: integer('created_at').notNull(),
+});
+
+// One row per sent sign, kept for an hour, to cap how many signs one account can send.
+export const signalEvents = table('signal_events', {
+  id: text('id').primaryKey(),
+  senderId: integer('sender_id').notNull(),
+  createdAt: integer('created_at').notNull(),
+});
+
+// Public keys of each person's devices (at most five). Private keys never leave the device.
+export const deviceKeys = table('device_keys', {
+  id: text('id').primaryKey(),
+  userId: integer('user_id').notNull(),
+  deviceId: text('device_id').notNull(),
+  publicKey: text('public_key').notNull(),
+  updatedAt: integer('updated_at').notNull(),
+});
+
+// End-to-end encrypted signs waiting for one device of the recipient. The server cannot read them.
+export const sealedSignals = table('sealed_signals', {
+  id: text('id').primaryKey(),
+  recipientId: integer('recipient_id').notNull(),
+  deviceId: text('device_id').notNull(),
+  senderId: integer('sender_id').notNull(),
+  envelope: text('envelope').notNull(),
+  createdAt: integer('created_at').notNull(),
+});
+
+// 'telegram': live location shared in the bot chat (works in the background, readable by Telegram and the server).
+// 'halo': position encrypted by the Mini App for each allowed contact (only while Halo is open).
+export const userSettings = table('user_settings', {
+  userId: integer('user_id').primaryKey(),
+  locationMode: text('location_mode').notNull(),
+  updatedAt: integer('updated_at').notNull(),
+});
+
+// Latest encrypted position of an owner, one copy per allowed viewer device.
+export const sealedLocations = table('sealed_locations', {
+  id: text('id').primaryKey(),
+  ownerId: integer('owner_id').notNull(),
+  viewerId: integer('viewer_id').notNull(),
+  deviceId: text('device_id').notNull(),
+  envelope: text('envelope').notNull(),
+  updatedAt: integer('updated_at').notNull(),
 });

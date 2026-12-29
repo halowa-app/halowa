@@ -1,6 +1,6 @@
 import { db } from 'sdk';
 import { and, eq, lt, or } from 'sdk/db';
-import { contacts, nativeLivePositions, nativeLocationGrants } from '../schema.js';
+import { contacts, nativeLivePositions, nativeLocationGrants, sealedLocations } from '../schema.js';
 import { isVisibleNativeLocation, maxLocationAgeMs } from './nativeLocation.js';
 
 const pairId = (a, b) => `${Math.min(a, b)}:${Math.max(a, b)}`;
@@ -45,6 +45,8 @@ export const nativeStore = {
     const id = grantId(ownerId, viewerId);
     if (!allowed) {
       await db.delete(nativeLocationGrants).where(eq(nativeLocationGrants.id, id)).run();
+      // Hiding your position also drops the encrypted copies already made for that person.
+      await db.delete(sealedLocations).where(and(eq(sealedLocations.ownerId, ownerId), eq(sealedLocations.viewerId, viewerId))).run();
       return;
     }
     await db.insert(nativeLocationGrants).values({ id, ownerId, viewerId }).onConflictDoUpdate({

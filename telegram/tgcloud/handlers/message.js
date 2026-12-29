@@ -2,13 +2,13 @@ import { api } from 'sdk';
 import { nativeLocationEvent } from '../lib/nativeLocation.js';
 import { nativeStore } from '../lib/nativeStore.js';
 import { tr } from '../lib/i18n.js';
+import { miniAppUrl } from '../lib/links.js';
+import { settings } from '../lib/sealed.js';
 
 // The bot answers in the sender's Telegram language.
 function welcome(user) {
   return ['botConnected', 'botShareHowTo', 'botPrivacy', 'botOpenHint', 'botCommands'].map(key => tr(user, key)).join('\n\n');
 }
-
-const miniAppUrl = 'https://app8604796650.tgcloud.ai/';
 
 function miniAppButton(user, demo) {
   return { inline_keyboard: [[{
@@ -20,7 +20,8 @@ function miniAppButton(user, demo) {
 export default async function (message, ctx) {
   const liveLocation = nativeLocationEvent(message, ctx?.update?.update_id, false);
   if (liveLocation) {
-    await nativeStore.write(liveLocation);
+    // Someone who chose encrypted positions in Halo is never stored from Telegram's readable live location.
+    if (await settings.locationMode(liveLocation.ownerId) !== 'halo') await nativeStore.write(liveLocation);
     return;
   }
   const command = message.text?.trim().split(/\s+/, 1)[0]?.toLowerCase();

@@ -42,16 +42,20 @@
           <div id="people" class="people"></div>
           <div class="share-card">
             <span class="share-icon" aria-hidden="true"><span class="icon" data-icon="pin"></span></span>
-            <div><strong data-i18n="shareTitle">Share my location</strong><small data-i18n="shareText">Turn on live location in the chat with the bot.</small></div>
+            <div><strong id="share-title" data-i18n="shareTitle">Share my location</strong><small id="share-text" data-i18n="shareText">Turn on live location in the chat with the bot.</small></div>
             <button id="open-bot" class="pill-button" type="button" data-i18n="open">Open</button>
           </div>
-          <p class="footnote" data-i18n="mapFootnote"></p>
+          <p id="map-footnote" class="footnote" data-i18n="mapFootnote"></p>
         </section>
 
         <section id="signals-panel" class="panel" role="tabpanel" aria-labelledby="tab-signals">
           <div class="signal-intro">
             <h2 data-i18n="fineTitle">I’m OK.</h2>
             <p data-i18n="fineText"></p>
+          </div>
+          <div id="inbox" class="inbox hidden">
+            <div class="section-head"><h3 data-i18n="inboxTitle">Signs received</h3></div>
+            <div id="inbox-list" class="inbox-list"></div>
           </div>
           <div class="section-head"><h3 data-i18n="whoTitle"></h3><span data-i18n="whoHint"></span></div>
           <div id="signal-recipients" class="recipients"></div>
@@ -67,6 +71,12 @@
             </button>
           </div>
           <p id="signal-note" class="signal-note" role="status"></p>
+          <label class="switch-row">
+            <span class="switch-icon" aria-hidden="true"><span class="icon" data-icon="lock"></span></span>
+            <span class="switch-copy"><strong data-i18n="encryptSigns">Encrypt my signs</strong><small id="encrypt-hint" data-i18n="encryptSignsHint"></small></span>
+            <input id="encrypt-signs" type="checkbox" role="switch" aria-describedby="encrypt-hint" />
+            <span class="switch" aria-hidden="true"></span>
+          </label>
           <div class="section-head"><h3 data-i18n="moreSigns"></h3></div>
           <div id="signal-phrases" class="signal-phrases"></div>
           <p class="footnote" data-i18n="signalsFootnote"></p>
@@ -90,6 +100,19 @@
             <small id="invite-help" data-i18n="inviteHint"></small>
           </form>
           <div id="contacts" class="contacts"></div>
+          <fieldset class="privacy-card">
+            <legend data-i18n="privacyTitle">Location privacy</legend>
+            <label class="choice-row">
+              <input type="radio" name="location-mode" value="telegram" checked />
+              <span class="choice-copy"><strong data-i18n="locationTelegram">Telegram location</strong><small data-i18n="locationTelegramHint"></small></span>
+              <span class="choice-dot" aria-hidden="true"></span>
+            </label>
+            <label class="choice-row">
+              <input type="radio" name="location-mode" value="halo" />
+              <span class="choice-copy"><strong data-i18n="locationHalo">Encrypted location</strong><small data-i18n="locationHaloHint"></small></span>
+              <span class="choice-dot" aria-hidden="true"></span>
+            </label>
+          </fieldset>
         </section>
       </main>
 

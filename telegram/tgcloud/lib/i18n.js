@@ -14,8 +14,9 @@ export function pickLanguage(code) {
 }
 
 // `user` is a Telegram user object (initData.user or message.from); its language_code picks the language.
-export function tr(user, key) {
-  return messages[pickLanguage(user?.language_code)][key] ?? messages.en[key];
+export function tr(user, key, vars = {}) {
+  const value = messages[pickLanguage(user?.language_code)][key] ?? messages.en[key];
+  return value.replace(/\{(\w+)\}/g, (match, name) => (name in vars ? String(vars[name]) : match));
 }
 
 export function fail(ctx, key, code) {

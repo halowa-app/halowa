@@ -2,6 +2,7 @@ import { db } from 'sdk';
 import { eq, or } from 'sdk/db';
 import { contacts, nativeProfiles } from '../schema.js';
 import { nativeStore } from './nativeStore.js';
+import { settings } from './sealed.js';
 
 export const contactId = (a, b) => `${Math.min(a, b)}:${Math.max(a, b)}`;
 
@@ -23,10 +24,11 @@ export async function syncNativeProfile(user) {
   const name = [user.first_name, user.last_name].filter(Boolean).join(' ').trim().slice(0, 100) || `Telegram ${user.id}`;
   const username = typeof user.username === 'string' ? user.username.slice(0, 64) : null;
   const photoUrl = safePhotoUrl(user.photo_url);
-  const profile = { userId: user.id, name, username, photoUrl, updatedAt: Date.now() };
+  const languageCode = typeof user.language_code === 'string' ? user.language_code.slice(0, 16) : null;
+  const profile = { userId: user.id, name, username, photoUrl, languageCode, updatedAt: Date.now() };
   await db.insert(nativeProfiles).values(profile).onConflictDoUpdate({
     target: nativeProfiles.userId,
-    set: { name, username, photoUrl, updatedAt: profile.updatedAt },
+    set: { name, username, photoUrl, languageCode, updatedAt: profile.updatedAt },
   }).run();
   return profile;
 }
@@ -54,5 +56,6 @@ export async function listNativeContacts(user) {
       canSeeThem: approved && await nativeStore.hasGrant(otherId, user.id),
     };
   }));
-  return { self: { id: self.userId, name: self.name, photoUrl: self.photoUrl }, contacts: people };
+  return { self: { id: self.userId, name: self.name, photoUrl: self.photoUrl }, contacts: people,
+    settings: { locationMode: await settings.locationMode(user.id) } };
 }

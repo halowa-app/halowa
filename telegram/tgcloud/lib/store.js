@@ -1,6 +1,6 @@
 import { db } from 'sdk';
 import { and, eq, lt } from 'sdk/db';
-import { contactBlocks, contacts, inviteEvents, latestPositions, nativeLocationGrants, permissions } from '../schema.js';
+import { contactBlocks, contacts, inviteEvents, latestPositions, nativeLocationGrants, permissions, sealedLocations } from '../schema.js';
 
 const pairId = (a, b) => `${Math.min(a, b)}:${Math.max(a, b)}`;
 const permissionId = (owner, viewer) => `${owner}:${viewer}`;
@@ -78,6 +78,8 @@ export const store = {
     await db.delete(permissions).where(eq(permissions.id, permissionId(b, a))).run();
     await db.delete(nativeLocationGrants).where(eq(nativeLocationGrants.id, permissionId(a, b))).run();
     await db.delete(nativeLocationGrants).where(eq(nativeLocationGrants.id, permissionId(b, a))).run();
+    await db.delete(sealedLocations).where(and(eq(sealedLocations.ownerId, a), eq(sealedLocations.viewerId, b))).run();
+    await db.delete(sealedLocations).where(and(eq(sealedLocations.ownerId, b), eq(sealedLocations.viewerId, a))).run();
   },
   async canRead(ownerId, viewerId, epoch) {
     return Boolean(await db.select().from(permissions).where(and(

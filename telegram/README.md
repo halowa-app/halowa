@@ -18,9 +18,25 @@ This changes the earlier encrypted inline-query and TDLib approach. Those protot
 
 Each person copies their own numeric Halo ID from the Contacts tab. One enters the other's ID to invite them; the invitation waits if the other person has not opened Halo yet. The other accepts in the Contacts tab. The invite answer is the same whether or not an ID belongs to a Halo user, and the inviter sees only the ID until the invitee accepts, so IDs cannot be probed for names. After a refusal, the same sender cannot invite that person again for 30 days, and one account can send at most 20 invitations per day. Contacts who accepted see each other's Telegram profile photo when the person's Telegram privacy settings share it (`photo_url` in the signed init data); otherwise the app shows their initial. Each owner then separately enables **Allow my location** for that contact. Only after both acceptance and the owner's grant can the contact see a map marker. Removing a contact deletes grants in both directions. The numeric ID is a temporary invitation method; a friendlier Telegram invitation flow is still needed.
 
-**Privacy:** Telegram and the bot receive native live-location coordinates in plaintext. SQLite stores the latest coordinates in plaintext. The Mini App's authentication and contact grants limit who can ask the bot for them; this is not end-to-end encryption for location. The bipper and private-message encryption are separate features and are not implemented in the Mini App yet.
+**Privacy:** each person chooses their location mode in the Contacts tab (**Location privacy**).
+
+- **Telegram location** (default): Telegram and the bot receive native live-location coordinates in plaintext, and SQLite stores the latest point in plaintext. The Mini App's authentication and contact grants limit who can ask for them. It keeps working while Telegram is in the background.
+- **Encrypted location**: the Mini App reads the position on the phone (`navigator.geolocation`), encrypts it once per device of each contact the owner allows, and stores only those envelopes (`sealed_locations`, latest copy only). The server cannot read them. Updates happen only while Halo is open and visible, at most every 30 seconds. While this mode is on, live locations sent to the bot are ignored and the stored Telegram point is cleared at once. Hiding your location from someone deletes their encrypted copies.
 
 **Timing:** Telegram controls the frequency and background behavior of its live-location updates. Halo cannot guarantee one update every 15 seconds. Live sharing also has a duration selected in Telegram; the user must restart it after that duration expires.
+
+## Signs ("Je vais bien" and preset phrases)
+
+A sign goes only to accepted contacts, at most 20 at a time and 30 per sender per hour. The kinds are fixed (`fine`, `arrived`, `thinking`, `miss`, `allGood`, `safe`); there is no free text. Each person chooses on their device whether to **Encrypt my signs**:
+
+- **Off** (default): `@halowa_bot` sends the recipient a Telegram message in their own language, for example "Alice schickt dir ein Zeichen: Ich bin gut angekommen." Telegram and the server see it.
+- **On**: the sign is end-to-end encrypted in the Mini App for every device of each recipient. The bot only sends "someone in your circle sent you an encrypted sign" with a button that opens Halo's inbox, where it is decrypted, kept on the device and deleted from the server. Undelivered envelopes expire after 7 days. If a recipient has no key yet (never opened Halo), they are reported and nothing is sent to them in plain text.
+
+A recipient who never started `@halowa_bot` cannot get a bot message; the sender sees who was not reached. An encrypted sign still waits in their Halo inbox.
+
+**Encryption** (`miniapp/crypto.js`, Web Crypto only): every device has a P-256 key pair whose private key is created non-extractable and kept in IndexedDB (`miniapp/keystore.js`; a local-storage fallback exists for browsers without IndexedDB). Each message uses a fresh ephemeral key, ECDH, HKDF-SHA-256 and AES-256-GCM. The associated data names the kind, sender, recipient and device, so the server cannot relabel a sign as coming from someone else. Public keys are given out only for accepted contacts (at most five devices per person).
+
+Known limits: the server distributes the public keys and could in theory hand out a false one (there are no safety numbers to compare yet); the server still sees who sends a sign to whom and when; clearing Telegram's web storage creates a new key, and signs sealed for the old one can no longer be opened. This is not a Telegram Secret Chat: bots and Mini Apps cannot use those.
 
 ## Languages
 
@@ -38,20 +54,23 @@ Halo speaks the 30 official Telegram languages: en, ar, be, ca, cs, de, es, fa, 
 - `tgcloud/endpoints/getNativeLocations.js`, `setNativeLocationGrant.js`: authenticated Mini App calls.
 - `tgcloud/tasks/pruneNativeLocations.js`: hourly cleanup of stale coordinates.
 - `tgcloud/endpoints/listNativeContacts.js`, `inviteNativeContact.js`, `respondNativeContact.js`, `removeNativeContact.js`: Mini App contact flow.
-- `miniapp/`: Telegram Mini App with a dedicated "Je vais bien" landing screen, a circular three-second hold control, Telegram haptic feedback, the existing OpenStreetMap/OpenFreeMap map, and live marker polling. The press-and-hold and phrase sends run only as simulations in demo mode until the requested encryption transport is selected and implemented.
+- `miniapp/`: Telegram Mini App with a dedicated "Je vais bien" landing screen, a circular three-second hold control, Telegram haptic feedback, the existing OpenStreetMap/OpenFreeMap map, and live marker polling. `crypto.js`, `keystore.js` and `secure.js` handle device keys, sealed signs, the inbox and encrypted positions.
+- `tgcloud/endpoints/sendSignal.js`: plain or sealed signs. `registerDeviceKey.js`, `getDeviceKeys.js`, `listSealedSignals.js`, `ackSealedSignals.js`: keys and the encrypted inbox. `setLocationMode.js`, `putSealedLocation.js`, `getSealedLocations.js`: encrypted location. Shared logic in `tgcloud/lib/sealed.js`.
 - `tgcloud/lib/mapWidget.js`: dormant widget prototype retained for a future change in Telegram availability; it is not called by current bot commands.
 - `test/nativeLocation.test.mjs`: local event and visibility tests.
 - `test/contacts.test.mjs`: invitation privacy, refusal cool-down, daily invite cap and photo URL checks, run against the in-memory SDK stand-in in `test/support/`.
+- `test/signals.test.mjs`: plain and sealed signs, rate limit, key directory, inbox decryption with the real Mini App crypto, and encrypted location grants.
 - `client/`, `tgcloud/handlers/inline_query.js`, `../src/telegram/`, and native TDLib bridges: preparatory code for the previous standalone-client design, not wired to the Mini App.
 
 ## Remaining work
 
 - Check the Mini App on two actual Telegram accounts and improve the numeric-ID invitation flow. The bot's launch button opens the hosted Mini App; BotFather can additionally register it as the bot's main Mini App.
 - Validate on two real Telegram accounts that Android and iOS send initial updates, edits, and stop events to the bot, including while Telegram is in the background. No device-level end-to-end test has been completed.
-- Implement encrypted delivery and receipt of the press-and-hold bipper and preset phrases. Their Mini App screens are visible, but real sends are disabled. A bot chat or Mini App call is not a Telegram Secret Chat; the earlier TDLib prototype does not make Secret Chats accessible from the Mini App.
+- Check signs and encrypted location on two real phones (iOS and Android): bot notifications, the inbox button, IndexedDB keeping the key between launches, and the location permission prompt inside Telegram.
+- Add safety numbers so two people can confirm each other's keys, and let a person read a sign on another of their own devices.
 
 ## Checks and deployment
 
-Run `npm test` in this directory. The Serverless CLI Access credential lives in ignored `.tgcloud/credentials`; never commit or paste it. Check `npx tgcloud fetch` before changes, then `npx tgcloud status`. A code push does not migrate SQLite automatically (the invitation fixes add the `contact_blocks` and `invite_events` tables and a `native_profiles.photo_url` column): inspect `npx tgcloud migrate --dry-run`, apply reviewed additions with `npx tgcloud migrate --safe`, then `npx tgcloud push`. `npx tgcloud webhook` confirms that `message` and `edited_message` are enabled. `npx tgcloud run endpoints/getNativeLocations '{ownerIds:[]}' --ctx '{initData:{user:{id:123456789}}}'` can check the endpoint with a synthetic identity without writing coordinates.
+Run `npm test` in this directory. The Serverless CLI Access credential lives in ignored `.tgcloud/credentials`; never commit or paste it. Check `npx tgcloud fetch` before changes, then `npx tgcloud status`. A code push does not migrate SQLite automatically (the invitation fixes add the `contact_blocks` and `invite_events` tables and a `native_profiles.photo_url` column; signs and encryption add `signal_events`, `device_keys`, `sealed_signals`, `user_settings`, `sealed_locations` and a `native_profiles.language_code` column): inspect `npx tgcloud migrate --dry-run`, apply reviewed additions with `npx tgcloud migrate --safe`, then `npx tgcloud push`. `npx tgcloud webhook` confirms that `message` and `edited_message` are enabled. `npx tgcloud run endpoints/getNativeLocations '{ownerIds:[]}' --ctx '{initData:{user:{id:123456789}}}'` can check the endpoint with a synthetic identity without writing coordinates.
 
-For a visual demo without database writes, send `/demo` to `@halowa_bot` to receive the Mini App button, or open `https://app8604796650.tgcloud.ai/?demo=1` directly. The Mini App uses in-memory fictional people and positions for that browser tab. Its Signals tab simulates hold confirmation and preset phrases without sending messages. Removing `?demo=1` restores the real Telegram flow.
+For a visual demo without database writes, send `/demo` to `@halowa_bot` to receive the Mini App button, or open `https://app8604796650.tgcloud.ai/?demo=1` directly. The Mini App uses in-memory fictional people and positions for that browser tab. Its Signals tab simulates hold confirmation and preset phrases without sending messages, and shows one sample encrypted sign in the inbox. Removing `?demo=1` restores the real Telegram flow.
