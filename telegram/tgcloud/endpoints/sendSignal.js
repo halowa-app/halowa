@@ -4,11 +4,11 @@ import { nativeProfiles } from '../schema.js';
 import { fail, tr } from '../lib/i18n.js';
 import { openHaloButton } from '../lib/links.js';
 import { syncNativeProfile } from '../lib/nativeContacts.js';
-import { MAX_DEVICES, MAX_RECIPIENTS, SIGNAL_KINDS, signals, validDeviceId, validEnvelope, validUserId } from '../lib/sealed.js';
+import { MAX_DEVICES, MAX_RECIPIENTS, SIGN_EMOJI, SIGNAL_KINDS, signals, validDeviceId, validEnvelope, validUserId } from '../lib/sealed.js';
 import { store } from '../lib/store.js';
 
 // Sends a sign to accepted contacts.
-// plain:  { mode: 'plain', kind, recipientIds } — the bot writes "Léa sent you a sign: I'm fine." in each recipient's language.
+// plain:  { mode: 'plain', kind, emoji?, recipientIds } — the bot writes "😊 Léa sent you a sign: I'm fine." in each recipient's language.
 // sealed: { mode: 'sealed', recipientIds, envelopes: [{ recipientId, deviceId, e, n, c }] } — the text is encrypted
 //         in the Mini App for each recipient device; the bot only says that a sign is waiting in Halo.
 export default async function (input, ctx) {
@@ -20,7 +20,9 @@ export default async function (input, ctx) {
       new Set(recipientIds).size !== recipientIds.length || recipientIds.includes(user.id)) {
     throw fail(ctx, 'invalidSignal', 'INVALID_SIGNAL');
   }
-  if (mode === 'plain' && !SIGNAL_KINDS.includes(input.kind)) throw fail(ctx, 'invalidSignal', 'INVALID_SIGNAL');
+  if (mode === 'plain' && (!SIGNAL_KINDS.includes(input.kind) || (input.emoji !== undefined && !SIGN_EMOJI.includes(input.emoji)))) {
+    throw fail(ctx, 'invalidSignal', 'INVALID_SIGNAL');
+  }
   const envelopes = mode === 'sealed' ? input.envelopes : [];
   if (mode === 'sealed' && (!Array.isArray(envelopes) || envelopes.length > MAX_RECIPIENTS * MAX_DEVICES ||
       !envelopes.every(envelope => validUserId(envelope?.recipientId) && validDeviceId(envelope.deviceId) && validEnvelope(envelope)))) {
@@ -41,9 +43,8 @@ export default async function (input, ctx) {
     const profile = await db.select().from(nativeProfiles).where(eq(nativeProfiles.userId, id)).get();
     const reader = { language_code: profile?.languageCode };
     // A sealed sign's notification names no one and says nothing: Telegram only sees that a sign is waiting.
-    const text = mode === 'plain'
-      ? tr(reader, 'sigPlain', { name: sender.name, phrase: tr(reader, `sig_${input.kind}`) })
-      : tr(reader, 'sigSealed');
+    const plain = mode === 'plain' && tr(reader, 'sigPlain', { name: sender.name, phrase: tr(reader, `sig_${input.kind}`) });
+    const text = mode === 'plain' ? (input.emoji ? `${input.emoji} ${plain}` : plain) : tr(reader, 'sigSealed');
     try {
       await api.sendMessage({ chat_id: id, text, reply_markup: openHaloButton(tr(reader, 'btnOpen'), mode === 'sealed' ? '?inbox=1' : '') });
       delivered.push(id);

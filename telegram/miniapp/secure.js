@@ -1,8 +1,8 @@
 import { context, open, seal } from './crypto.js';
 import { deviceIdentity } from './keystore.js';
+import { SIGN_EMOJI, SIGNAL_KINDS } from './signs.js';
 
 // Glue between the Mini App and the sealed endpoints. `call(name, input)` is the Serverless caller from main.js.
-export const SIGNAL_KINDS = ['fine', 'arrived', 'thinking', 'miss', 'allGood', 'safe'];
 
 export async function registerDevice(call) {
   const identity = await deviceIdentity();
@@ -33,7 +33,8 @@ export async function receiveSigns(call, selfId) {
     try {
       const message = await open(identity, sign.envelope, context('signal', sign.senderId, selfId, identity.deviceId));
       if (!SIGNAL_KINDS.includes(message?.kind)) throw new Error('Unknown sign');
-      opened.push({ id: sign.id, senderId: sign.senderId, kind: message.kind, at: sign.createdAt });
+      opened.push({ id: sign.id, senderId: sign.senderId, kind: message.kind,
+        emoji: SIGN_EMOJI.includes(message.emoji) ? message.emoji : null, at: sign.createdAt });
     } catch {
       unreadable += 1;
     }

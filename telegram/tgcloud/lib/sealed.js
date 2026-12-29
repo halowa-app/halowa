@@ -12,6 +12,8 @@ export const MAX_RECIPIENTS = 20;
 export const SIGNALS_PER_HOUR = 30;
 export const SEALED_SIGNAL_TTL_MS = 7 * 24 * hourMs;
 export const SIGNAL_KINDS = ['fine', 'arrived', 'thinking', 'miss', 'allGood', 'safe'];
+// Same list as miniapp/signs.js: the emoji a sender may put in front of a sign.
+export const SIGN_EMOJI = ['😊', '🏡', '💭', '💕', '☀️', '😌', '❤️', '🥰', '🤗', '✨', '☕', '🌙', '😘', '🥺', '🎉', '😴'];
 export const LOCATION_MODES = ['telegram', 'halo'];
 
 const b64url = /^[A-Za-z0-9_-]+$/;

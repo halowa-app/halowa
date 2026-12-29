@@ -49,36 +49,42 @@
         </section>
 
         <section id="signals-panel" class="panel" role="tabpanel" aria-labelledby="tab-signals">
-          <div class="signal-intro">
-            <h2 data-i18n="fineTitle">I’m OK.</h2>
-            <p data-i18n="fineText"></p>
+          <div id="stories" class="stories" role="list" data-i18n-aria="storiesLabel" aria-label="Signs from your circle"></div>
+          <div class="orbit-head">
+            <h2 id="orbit-title" data-i18n="orbitAsk">All good?</h2>
           </div>
-          <div id="inbox" class="inbox hidden">
-            <div class="section-head"><h3 data-i18n="inboxTitle">Signs received</h3></div>
-            <div id="inbox-list" class="inbox-list"></div>
+          <div id="orbit" class="orbit">
+            <div id="orbit-people" class="orbit-people"></div>
+            <div class="orbit-center">
+              <!-- From Uiverse.io by dexter-st - https://uiverse.io/dexter-st/itchy-wolverine-84
+                   MIT License, Copyright (c) dexter-st -->
+              <div class="popout">
+                <div id="popout-top" class="popout-drawer popout-top" aria-hidden="true"></div>
+                <div id="popout-bottom" class="popout-drawer popout-bottom" aria-hidden="true"></div>
+                <button id="emoji-button" class="popout-btn" type="button"><span id="orbit-emoji" class="popout-text emoji" aria-hidden="true"></span></button>
+                <svg class="popout-corner" xmlns="http://www.w3.org/2000/svg" viewBox="-1 1 32 32" aria-hidden="true"><path d="M32,32C14.355,32,0,17.645,0,0h.985c0,17.102,13.913,31.015,31.015,31.015v.985Z"></path></svg>
+                <svg class="popout-corner" xmlns="http://www.w3.org/2000/svg" viewBox="-1 1 32 32" aria-hidden="true"><path d="M32,32C14.355,32,0,17.645,0,0h.985c0,17.102,13.913,31.015,31.015,31.015v.985Z"></path></svg>
+                <svg class="popout-corner" xmlns="http://www.w3.org/2000/svg" viewBox="-1 1 32 32" aria-hidden="true"><path d="M32,32C14.355,32,0,17.645,0,0h.985c0,17.102,13.913,31.015,31.015,31.015v.985Z"></path></svg>
+                <svg class="popout-corner" xmlns="http://www.w3.org/2000/svg" viewBox="-1 1 32 32" aria-hidden="true"><path d="M32,32C14.355,32,0,17.645,0,0h.985c0,17.102,13.913,31.015,31.015,31.015v.985Z"></path></svg>
+              </div>
+            </div>
           </div>
-          <div class="section-head"><h3 data-i18n="whoTitle"></h3><span data-i18n="whoHint"></span></div>
-          <div id="signal-recipients" class="recipients"></div>
-          <div class="hold-stage">
-            <span class="hold-pulse hold-pulse-one" aria-hidden="true"></span>
-            <span class="hold-pulse hold-pulse-two" aria-hidden="true"></span>
-            <button id="hold-signal" class="hold-signal" type="button" data-i18n-aria="holdLabel" aria-label="Hold for three seconds to confirm I’m OK">
-              <span class="hold-copy">
-                <span class="hold-symbol" aria-hidden="true"><span class="icon" data-icon="check"></span></span>
-                <strong data-i18n="holdTitle">I’m OK</strong>
-                <small data-i18n="holdHint">Hold for 3 seconds</small>
-              </span>
-            </button>
-          </div>
+          <div id="signal-extra" class="recipients recipients-wrap hidden"></div>
+          <div id="signal-phrases" class="sign-chips"></div>
           <p id="signal-note" class="signal-note" role="status"></p>
-          <label class="switch-row">
-            <span class="switch-icon" aria-hidden="true"><span class="icon" data-icon="lock"></span></span>
-            <span class="switch-copy"><strong data-i18n="encryptSigns">Encrypt my signs</strong><small id="encrypt-hint" data-i18n="encryptSignsHint"></small></span>
+          <label class="seal-toggle">
             <input id="encrypt-signs" type="checkbox" role="switch" aria-describedby="encrypt-hint" />
-            <span class="switch" aria-hidden="true"></span>
+            <span class="icon" data-icon="lock" aria-hidden="true"></span>
+            <span data-i18n="encryptSigns">Encrypt my signs</span>
+            <span class="switch switch-sm" aria-hidden="true"></span>
           </label>
-          <div class="section-head"><h3 data-i18n="moreSigns"></h3></div>
-          <div id="signal-phrases" class="signal-phrases"></div>
+          <p id="encrypt-hint" class="sr-only" data-i18n="encryptSignsHint"></p>
+          <div id="send-rail" class="send-rail">
+            <span class="rail-fill" aria-hidden="true"></span>
+            <span id="rail-label" class="rail-label" aria-hidden="true"></span>
+            <div id="rail-thumb" class="rail-thumb" role="slider" tabindex="0" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" data-i18n-aria="slideLabel" aria-label="Send the sign" aria-describedby="rail-hint"><span class="icon icon-flip" data-icon="chevron" aria-hidden="true"></span></div>
+          </div>
+          <p id="rail-hint" class="sr-only" data-i18n="slideHint"></p>
           <p class="footnote" data-i18n="signalsFootnote"></p>
         </section>
 
@@ -122,16 +128,32 @@
         <button id="tab-contacts" class="tab" type="button" role="tab" aria-selected="false" aria-controls="contacts-panel"><span class="tab-icon"><span class="icon" data-icon="users" aria-hidden="true"></span><span id="contacts-badge" class="tab-badge hidden" aria-hidden="true"></span></span><span data-i18n="tabContacts">Contacts</span></button>
       </nav>
 
-      <div id="signal-modal" class="signal-modal hidden" role="dialog" aria-modal="true" aria-labelledby="signal-message">
+      <div id="send-veil" class="send-veil hidden" aria-hidden="true"></div>
+      <div id="send-ball" class="send-ball hidden" aria-hidden="true">
+        <span class="ball-wave"></span>
+        <div class="ball-core">
+          <span class="icon ball-heart" data-icon="heart"></span>
+          <span id="ball-emoji" class="ball-emoji emoji"></span>
+          <p id="ball-text" class="ball-text"></p>
+        </div>
+      </div>
+
+      <div id="emoji-modal" class="signal-modal hidden" role="dialog" aria-modal="true" aria-labelledby="emoji-title">
         <div class="signal-dialog">
           <span class="dialog-grabber" aria-hidden="true"></span>
-          <button id="signal-close" class="icon-button signal-close" type="button" data-i18n-aria="close" aria-label="Close"><span class="icon" data-icon="x" aria-hidden="true"></span></button>
-          <p class="dialog-kicker" data-i18n="sendSign">Send a sign</p>
-          <h2 id="signal-message"></h2>
-          <p data-i18n="pickPeople"></p>
-          <div id="signal-choices" class="recipients recipients-wrap"></div>
-          <button id="signal-send" class="signal-send" type="button"><span class="icon" data-icon="send" aria-hidden="true"></span><span data-i18n="sendTheSign">Send the sign</span></button>
-          <p id="signal-modal-note"></p>
+          <button class="icon-button signal-close" type="button" data-close data-i18n-aria="close" aria-label="Close"><span class="icon" data-icon="x" aria-hidden="true"></span></button>
+          <h2 id="emoji-title" data-i18n="emojiTitle">Emoji for this sign</h2>
+          <div id="emoji-grid" class="emoji-grid"></div>
+          <button id="emoji-default" class="text-action emoji-default" type="button" data-i18n="emojiDefault">Back to the default emoji</button>
+        </div>
+      </div>
+
+      <div id="story-modal" class="signal-modal hidden" role="dialog" aria-modal="true" aria-labelledby="story-name">
+        <div class="signal-dialog story-dialog">
+          <span class="dialog-grabber" aria-hidden="true"></span>
+          <button class="icon-button signal-close" type="button" data-close data-i18n-aria="close" aria-label="Close"><span class="icon" data-icon="x" aria-hidden="true"></span></button>
+          <div id="story-head" class="story-head"></div>
+          <div id="story-list" class="story-list"></div>
         </div>
       </div>
     </div>

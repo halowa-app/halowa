@@ -5,20 +5,21 @@ import '@fontsource-variable/nunito';
 import './style.css';
 import { demoCall, demoInbox, demoMode } from './demo.js';
 import { currentLanguage, loadLanguage, t, translateDocument } from './i18n.js';
-import { SIGNAL_KINDS, receiveLocations, receiveSigns, registerDevice, sealLocation, sealSign } from './secure.js';
+import { receiveLocations, receiveSigns, registerDevice, sealLocation, sealSign } from './secure.js';
+import { KIND_EMOJI, SIGN_EMOJI, SIGNAL_KINDS } from './signs.js';
 
 maplibregl.setWorkerUrl(mapWorkerUrl);
 
 const webApp = window.Telegram?.WebApp;
 const $ = id => document.getElementById(id);
 const state = { self: null, contacts: [], positions: [], markers: new Map(), map: null, focused: false, tab: 'signals',
-  signalRecipients: new Set(), signalKind: null, demoRecipientsInitialized: false, sheet: null, sending: false,
+  signalRecipients: new Set(), signalKind: null, signalEmoji: null, recipientsRestored: false, sheet: null, sending: false,
   // 'plain': a Telegram message from the bot. 'sealed': end-to-end encrypted, read in Halo. Chosen per device.
   signalMode: localStorage.getItem('halo.signalMode') === 'sealed' ? 'sealed' : 'plain',
   // 'telegram': live location in the bot chat. 'halo': encrypted by this app, only while it is open. Stored on the server.
   locationMode: 'telegram', inbox: [], ownPoint: null, locationWatch: null, lastLocationPush: 0, deviceReady: null };
 
-// Preset signs: the hold button is "fine", the phrase list follows t('phrases') in this order.
+// Preset signs: "fine" first, then the phrase list in t('phrases') order.
 const PHRASE_KINDS = SIGNAL_KINDS.slice(1);
 const phraseOf = kind => kind === 'fine' ? t('fineTitle') : t('phrases')[PHRASE_KINDS.indexOf(kind)];
 const nameOf = id => state.contacts.find(contact => contact.id === id)?.name || `Telegram ${id}`;
@@ -269,67 +270,208 @@ function renderContacts() {
   }
 }
 
+const approvedPeople = () => state.contacts.filter(contact => contact.status === 'approved');
+const recipientsKey = () => `halo.recipients.${state.self?.id}`;
+const seenKey = () => `halo.seen.${state.self?.id}`;
+const readJson = (key, fallback) => { try { return JSON.parse(localStorage.getItem(key)) ?? fallback; } catch { return fallback; } };
+// "Je vais bien." on a chip or a drawer reads better without its final full stop.
+const shortPhrase = kind => phraseOf(kind).replace(/[.。!！]\s*$/u, '');
+const currentEmoji = () => state.signalEmoji || (state.signalKind ? KIND_EMOJI[state.signalKind] : '❤️');
+const signalModeNote = () => t(state.signalMode === 'sealed' ? 'signNoteSealed' : 'signNotePlain');
+const defaultNote = () => demoMode ? t('demoSlide') : signalModeNote();
+
+function toggleRecipient(id, on) {
+  if (on) state.signalRecipients.add(id);
+  else state.signalRecipients.delete(id);
+  haptic('step');
+  renderSendState();
+}
+
+// Contacts past the twelve that fit around the circle get a plain checkbox row under it.
 function recipientChoice(person) {
   const label = create('label', 'recipient');
   const checkbox = create('input');
   checkbox.type = 'checkbox';
   checkbox.checked = state.signalRecipients.has(person.id);
-  checkbox.addEventListener('change', () => {
-    if (checkbox.checked) state.signalRecipients.add(person.id);
-    else state.signalRecipients.delete(person.id);
-    haptic('step');
-  });
+  checkbox.addEventListener('change', () => toggleRecipient(person.id, checkbox.checked));
   const check = create('span', 'recipient-check');
   check.append(icon('check'));
   label.append(checkbox, avatar(person), create('span', 'recipient-name', person.name), check);
   return label;
 }
 
-function renderSignals() {
-  const people = state.contacts.filter(contact => contact.status === 'approved');
-  const ids = new Set(people.map(person => person.id));
-  for (const id of state.signalRecipients) if (!ids.has(id)) state.signalRecipients.delete(id);
-  if (demoMode && people.length && !state.demoRecipientsInitialized) {
-    for (const person of people.slice(0, 2)) state.signalRecipients.add(person.id);
-    state.demoRecipientsInitialized = true;
-  }
-  const recipients = $('signal-recipients');
-  recipients.replaceChildren();
-  if (!people.length) recipients.append(create('p', 'empty', t('addApprovedFirst')));
-  for (const person of people) recipients.append(recipientChoice(person));
-  const phrases = $('signal-phrases');
-  phrases.replaceChildren();
-  for (const kind of PHRASE_KINDS) {
-    const node = button('', () => openSignalModal(kind), 'signal-phrase');
-    node.dataset.kind = kind;
-    node.append(create('span', '', phraseOf(kind)), icon('send'));
-    phrases.append(node);
-  }
-  $('hold-signal').disabled = !people.length;
-  $('encrypt-signs').checked = state.signalMode === 'sealed';
-  $('signal-note').textContent = demoMode ? t('demoHold') : signalModeNote();
-  renderInbox();
+const ORBIT_MAX = 12;
+
+function orbitPerson(person, index, count, named) {
+  const node = button('', () => toggleRecipient(person.id, !state.signalRecipients.has(person.id)), 'orbit-person');
+  node.style.setProperty('--a', `${-90 + (360 / count) * index}deg`);
+  node.dataset.id = String(person.id);
+  node.setAttribute('aria-label', person.name);
+  const check = create('span', 'orbit-check');
+  check.append(icon('check'));
+  node.append(avatar(person), check);
+  if (named) node.append(create('span', 'orbit-name', person.name));
+  return node;
 }
 
-const signalModeNote = () => t(state.signalMode === 'sealed' ? 'signNoteSealed' : 'signNotePlain');
+function renderSignals() {
+  const people = approvedPeople();
+  if (!state.recipientsRestored && state.self) {
+    // The people you signed last time are ticked again.
+    state.recipientsRestored = true;
+    const saved = demoMode ? people.slice(0, 2).map(person => person.id) : readJson(recipientsKey(), []);
+    for (const id of saved) state.signalRecipients.add(id);
+  }
+  const ids = new Set(people.map(person => person.id));
+  for (const id of state.signalRecipients) if (!ids.has(id)) state.signalRecipients.delete(id);
 
-function renderInbox() {
-  const list = $('inbox-list');
+  const orbit = $('orbit-people');
+  orbit.replaceChildren();
+  const shown = people.slice(0, ORBIT_MAX);
+  const named = shown.length <= 6;
+  $('orbit').style.setProperty('--av', `${shown.length <= 6 ? 52 : shown.length <= 9 ? 44 : 38}px`);
+  $('orbit').classList.toggle('named', named);
+  shown.forEach((person, index) => orbit.append(orbitPerson(person, index, shown.length, named)));
+  if (!people.length) {
+    const invite = button('', () => showTab('contacts'), 'orbit-person orbit-invite', 'userPlus');
+    invite.style.setProperty('--a', '-90deg');
+    invite.setAttribute('aria-label', t('addPerson'));
+    orbit.append(invite);
+  }
+  const extra = $('signal-extra');
+  extra.replaceChildren(...people.slice(ORBIT_MAX).map(recipientChoice));
+  extra.classList.toggle('hidden', people.length <= ORBIT_MAX);
+
+  const chips = $('signal-phrases');
+  chips.replaceChildren();
+  for (const kind of SIGNAL_KINDS) {
+    const chip = button('', () => { state.signalKind = kind; haptic('step'); renderSendState(); }, 'sign-chip');
+    chip.dataset.kind = kind;
+    const emoji = create('span', 'emoji', KIND_EMOJI[kind]);
+    emoji.setAttribute('aria-hidden', 'true');
+    chip.append(emoji, create('span', '', shortPhrase(kind)));
+    chips.append(chip);
+  }
+  $('encrypt-signs').checked = state.signalMode === 'sealed';
+  $('signal-note').textContent = people.length ? defaultNote() : t('addApprovedFirst');
+  renderSendState();
+  renderStories();
+}
+
+// Everything that follows the chosen sign, emoji and people, without rebuilding the lists.
+function renderSendState() {
+  const kind = state.signalKind;
+  const ids = [...state.signalRecipients];
+  for (const chip of document.querySelectorAll('.sign-chip')) chip.setAttribute('aria-pressed', String(chip.dataset.kind === kind));
+  for (const node of document.querySelectorAll('.orbit-person[data-id]')) {
+    node.setAttribute('aria-pressed', String(state.signalRecipients.has(Number(node.dataset.id))));
+  }
+  $('orbit-title').textContent = kind ? phraseOf(kind) : t('orbitAsk');
+  $('orbit-emoji').textContent = currentEmoji();
+  $('emoji-button').setAttribute('aria-label', t('changeEmoji', { emoji: currentEmoji() }));
+  $('popout-top').textContent = kind ? shortPhrase(kind) : t('pickSign');
+  $('popout-bottom').textContent = ids.length ? listOf(ids) : t('pickPeopleShort');
+  const ready = Boolean(kind && ids.length);
+  $('send-rail').classList.toggle('ready', ready);
+  $('rail-label').textContent = !kind ? t('pickSign') : !ids.length ? t('pickPeopleShort') : t('slideToSend');
+  $('rail-thumb').setAttribute('aria-disabled', String(!ready));
+}
+
+// Stories: one bubble per person, a lilac ring while an encrypted sign from them is unread.
+function renderStories() {
+  const list = $('stories');
   list.replaceChildren();
-  $('inbox').classList.toggle('hidden', !state.inbox.length);
-  for (const item of state.inbox) {
-    const person = state.contacts.find(contact => contact.id === item.senderId) || { id: item.senderId, name: nameOf(item.senderId) };
-    const row = create('div', 'inbox-item');
+  const seen = readJson(seenKey(), {});
+  const item = node => { const wrap = create('div', 'story'); wrap.setAttribute('role', 'listitem'); wrap.append(node); return wrap; };
+  const invite = button('', () => showTab('contacts'), 'story-button story-invite');
+  const ring = create('span', 'story-ring');
+  ring.append(icon('userPlus'));
+  invite.append(ring, create('span', 'story-name', t('invite')));
+  list.append(item(invite));
+  const people = approvedPeople().map(person => ({ person, last: state.inbox.find(sign => sign.senderId === person.id) }))
+    .sort((a, b) => (b.last?.at || 0) - (a.last?.at || 0));
+  for (const { person, last } of people) {
+    const unread = Boolean(last && last.at > (seen[person.id] || 0));
+    const node = button('', () => openStory(person), unread ? 'story-button unread' : 'story-button');
+    node.setAttribute('aria-label', unread ? t('storyUnread', { name: person.name }) : person.name);
+    const bubble = create('span', 'story-ring');
+    bubble.append(avatar(person));
+    if (last) {
+      const badge = create('span', 'story-emoji emoji', last.emoji || KIND_EMOJI[last.kind]);
+      badge.setAttribute('aria-hidden', 'true');
+      bubble.append(badge);
+    }
+    node.append(bubble, create('span', 'story-name', person.name));
+    list.append(item(node));
+  }
+}
+
+function openStory(person) {
+  const signs = state.inbox.filter(sign => sign.senderId === person.id);
+  const name = create('h2', '', person.name);
+  name.id = 'story-name';
+  $('story-head').replaceChildren(avatar(person), name);
+  const list = $('story-list');
+  list.replaceChildren();
+  if (!signs.length) list.append(create('p', 'empty', t('noSignYet')));
+  for (const sign of signs) {
+    const row = create('div', 'story-item');
+    const emoji = create('span', 'story-item-emoji emoji', sign.emoji || KIND_EMOJI[sign.kind]);
+    emoji.setAttribute('aria-hidden', 'true');
     const copy = create('span', 'inbox-copy');
-    copy.append(create('strong', '', person.name), create('span', '', phraseOf(item.kind)));
-    const meta = create('span', 'inbox-meta');
+    copy.append(create('strong', '', phraseOf(sign.kind)), create('span', '', elapsed(sign.at)));
     const lock = icon('lock');
     lock.setAttribute('role', 'img');
     lock.setAttribute('aria-label', t('inboxEncrypted'));
-    meta.append(lock, create('small', '', elapsed(item.at)));
-    row.append(avatar(person), copy, meta);
+    row.append(emoji, copy, lock);
     list.append(row);
   }
+  if (signs.length) {
+    const seen = readJson(seenKey(), {});
+    seen[person.id] = signs[0].at;
+    localStorage.setItem(seenKey(), JSON.stringify(seen));
+    renderStories();
+  }
+  openDialog('story-modal');
+}
+
+function openFirstUnreadStory() {
+  const seen = readJson(seenKey(), {});
+  const sign = state.inbox.find(item => item.at > (seen[item.senderId] || 0));
+  const person = sign && approvedPeople().find(contact => contact.id === sign.senderId);
+  if (person) openStory(person);
+}
+
+function openEmojiPicker() {
+  const grid = $('emoji-grid');
+  grid.replaceChildren();
+  for (const emoji of SIGN_EMOJI) {
+    const node = button('', () => {
+      // Picking the sign's own emoji is the same as keeping the default.
+      state.signalEmoji = state.signalKind && emoji === KIND_EMOJI[state.signalKind] ? null : emoji;
+      haptic('step');
+      renderSendState();
+      closeDialog('emoji-modal');
+    }, 'emoji-choice emoji');
+    node.textContent = emoji;
+    node.setAttribute('aria-pressed', String(emoji === currentEmoji()));
+    grid.append(node);
+  }
+  $('emoji-default').classList.toggle('hidden', !state.signalEmoji);
+  openDialog('emoji-modal');
+}
+
+let dialogReturn = null;
+function openDialog(id) {
+  dialogReturn = document.activeElement;
+  $(id).classList.remove('hidden');
+  $(id).querySelector('[data-close]').focus({ preventScroll: true });
+}
+function closeDialog(id) {
+  if ($(id).classList.contains('hidden')) return;
+  $(id).classList.add('hidden');
+  dialogReturn?.focus?.({ preventScroll: true });
+  dialogReturn = null;
 }
 
 const inboxKey = () => `halo.inbox.${state.self?.id}`;
@@ -345,63 +487,31 @@ async function loadInbox() {
       localStorage.setItem(inboxKey(), JSON.stringify(state.inbox));
       haptic('success');
     }
-    renderInbox();
+    renderStories();
     if (unreadable) $('signal-note').textContent = t('inboxUnreadable');
   } catch (error) {
     console.warn('Halo inbox', error);
   }
 }
 
-function openSignalModal(kind) {
-  state.signalKind = kind;
-  state.modalReturnFocus = document.activeElement;
-  $('signal-message').textContent = phraseOf(kind);
-  const choices = $('signal-choices');
-  choices.replaceChildren();
-  for (const person of state.contacts.filter(contact => contact.status === 'approved')) choices.append(recipientChoice(person));
-  $('signal-send').disabled = false;
-  $('signal-modal-note').textContent = demoMode ? t('simulationOnly') : signalModeNote();
-  $('signal-modal').classList.remove('hidden');
-  $('signal-close').focus();
-}
-
-function closeSignalModal(preserveNote = false) {
-  const note = $('signal-note').textContent;
-  state.signalKind = null;
-  $('signal-modal').classList.add('hidden');
-  renderSignals();
-  if (preserveNote) $('signal-note').textContent = note;
-  const phrase = [...document.querySelectorAll('.signal-phrase')].find(node => node.dataset.kind === state.modalReturnFocus?.dataset?.kind);
-  (phrase || $('hold-signal')).focus({ preventScroll: true });
-  state.modalReturnFocus = null;
-}
-
-function simulateSignal(phrase) {
-  const count = state.signalRecipients.size;
-  if (!count) {
-    $('signal-note').textContent = t('pickAtLeastOne');
-    return false;
-  }
-  $('signal-note').textContent = t('demoConfirmed', { phrase, n: count });
-  setStatus(t('fakeSignalConfirmed'));
-  return true;
-}
-
-// Sends for real outside the demo. Resolves to true when at least one person got the sign.
-async function sendSign(kind) {
+// Sends for real outside the demo. Resolves to the ids of the people the sign reached.
+async function sendSign(kind, emoji) {
   const recipientIds = [...state.signalRecipients];
   const note = $('signal-note');
-  if (!recipientIds.length) { note.textContent = t('pickAtLeastOne'); return false; }
-  if (demoMode) return simulateSignal(phraseOf(kind));
-  if (state.sending) return false;
+  if (!recipientIds.length) { note.textContent = t('pickAtLeastOne'); return []; }
+  if (demoMode) {
+    note.textContent = t('demoConfirmed', { phrase: phraseOf(kind), n: recipientIds.length });
+    setStatus(t('fakeSignalConfirmed'));
+    return recipientIds;
+  }
+  if (state.sending) return [];
   state.sending = true;
-  note.textContent = t('signSending');
   try {
     const sealed = state.signalMode === 'sealed';
     const result = sealed
       ? await call('sendSignal', { mode: 'sealed', recipientIds,
-        envelopes: await sealSign(call, state.self.id, recipientIds, { kind, at: Date.now() }) })
-      : await call('sendSignal', { mode: 'plain', kind, recipientIds });
+        envelopes: await sealSign(call, state.self.id, recipientIds, { kind, emoji, at: Date.now() }) })
+      : await call('sendSignal', { mode: 'plain', kind, emoji, recipientIds });
     const reached = sealed ? recipientIds.filter(id => !result.noKey.includes(id)) : result.delivered;
     const parts = [];
     if (reached.length) parts.push(t('signSent', { n: reached.length }));
@@ -409,11 +519,11 @@ async function sendSign(kind) {
     if (result.noKey.length) parts.push(t('signNoKey', { names: listOf(result.noKey) }));
     note.textContent = parts.join(' ');
     if (!reached.length) haptic('error');
-    return reached.length > 0;
+    return reached;
   } catch (error) {
     note.textContent = error.message;
     haptic('error');
-    return false;
+    return [];
   } finally {
     state.sending = false;
   }
@@ -429,64 +539,266 @@ function haptic(kind) {
   } catch { /* Haptics are optional on unsupported devices. */ }
 }
 
-function celebrate() {
-  const stage = document.querySelector('.hold-stage');
-  const hold = $('hold-signal');
-  stage.classList.remove('done');
-  hold.classList.remove('done');
-  void stage.offsetWidth;
-  stage.classList.add('done');
-  hold.classList.add('done');
-  window.setTimeout(() => { stage.classList.remove('done'); hold.classList.remove('done'); }, 800);
+// One heartbeat: a strong beat, then a softer one 120 ms later, felt and seen on the ball.
+function heartbeat(ball) {
+  try {
+    const feedback = webApp?.HapticFeedback;
+    if (feedback) {
+      feedback.impactOccurred('heavy');
+      window.setTimeout(() => feedback.impactOccurred('medium'), 120);
+    } else {
+      navigator.vibrate?.([40, 90, 22]);
+    }
+  } catch { /* Haptics are optional on unsupported devices. */ }
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  ball.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.15)', offset: 0.3 }, { transform: 'scale(1)', offset: 0.5 },
+    { transform: 'scale(1.07)', offset: 0.68 }, { transform: 'scale(1)' }], { duration: 380, easing: 'ease-out' });
 }
 
-function initializeHold() {
-  const hold = $('hold-signal');
+// Slide to send, then hold: at the end of the rail the bar closes into a ball under the finger,
+// the ball beats twice while its ring fills, then flies to the emoji, grows, and fades away.
+const HOLD_MS = 2600;
+const BEATS = [650, 1650];
+const BALL = 96;
+
+function initializeRail() {
+  const rail = $('send-rail');
+  const thumb = $('rail-thumb');
+  const ball = $('send-ball');
+  let phase = 'idle';
+  let drag = null;
+  let x = 0;
+  let raf = 0;
   let startedAt = 0;
-  let animation = 0;
-  let lastStep = 0;
-  const reset = () => {
-    startedAt = 0;
-    lastStep = 0;
-    cancelAnimationFrame(animation);
-    hold.style.setProperty('--hold-progress', '0%');
-    hold.classList.remove('holding');
+  let beat = 0;
+  let timer = 0;
+  const dir = () => (document.documentElement.dir === 'rtl' ? -1 : 1);
+  const maxX = () => Math.max(0, rail.clientWidth - thumb.offsetWidth - 8);
+  const place = (value, settle = false) => {
+    x = value;
+    rail.classList.toggle('settling', settle);
+    rail.style.setProperty('--x', `${value}px`);
+    thumb.setAttribute('aria-valuenow', String(Math.round((value / Math.max(1, maxX())) * 100)));
   };
-  const tick = () => {
-    if (!startedAt) return;
-    const progress = Math.min(1, (performance.now() - startedAt) / 3000);
-    hold.style.setProperty('--hold-progress', `${progress * 100}%`);
-    const step = Math.min(3, Math.floor(progress * 4));
-    if (step > lastStep) {
-      lastStep = step;
-      haptic('step');
+  const box = (left, top, width, height, radius) => Object.assign(ball.style, {
+    left: `${left}px`, top: `${top}px`, width: `${width}px`, height: `${height}px`, borderRadius: radius });
+  const onRail = () => { const r = rail.getBoundingClientRect(); box(r.left, r.top, r.width, r.height, `${r.height / 2}px`); };
+  // A percentage keeps the ball round through the springy growth.
+  const circle = (cx, cy, size) => box(cx - size / 2, cy - size / 2, size, size, '50%');
+  const ready = () => Boolean(state.signalKind && state.signalRecipients.size) && !state.sending;
+
+  const refuse = () => {
+    $('signal-note').textContent = !approvedPeople().length ? t('addApprovedFirst') : !state.signalKind ? t('pickSign') : t('pickAtLeastOne');
+    haptic('error');
+    if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      rail.animate([{ transform: 'translateX(0)' }, { transform: 'translateX(-6px)' }, { transform: 'translateX(6px)' }, { transform: 'translateX(0)' }], { duration: 260 });
     }
-    if (progress === 1) {
-      reset();
-      sendSign('fine').then(sent => {
-        if (!sent) return;
-        haptic('success');
-        celebrate();
-      });
-      return;
-    }
-    animation = requestAnimationFrame(tick);
   };
-  hold.addEventListener('pointerdown', event => {
-    if (hold.disabled || !state.signalRecipients.size) {
-      $('signal-note').textContent = t('pickFirst');
-      haptic('error');
-      return;
-    }
-    event.preventDefault();
-    hold.setPointerCapture(event.pointerId);
-    startedAt = performance.now();
-    hold.classList.add('holding');
+
+  const tick = now => {
+    if (phase !== 'ball') return;
+    const held = now - startedAt;
+    while (beat < BEATS.length && held >= BEATS[beat]) { heartbeat(ball); beat += 1; }
+    ball.style.setProperty('--p', `${Math.min(100, (held / HOLD_MS) * 100)}%`);
+    if (held >= HOLD_MS) { send(); return; }
+    raf = requestAnimationFrame(tick);
+  };
+
+  const toBall = () => {
+    phase = 'ball';
+    const r = thumb.getBoundingClientRect();
+    // Under the finger, kept fully on screen.
+    const cx = Math.min(Math.max(r.left + r.width / 2, BALL / 2 + 10), window.innerWidth - BALL / 2 - 10);
+    const cy = r.top + r.height / 2;
+    ball.className = 'send-ball';
+    ball.style.setProperty('--p', '0%');
+    ball.style.transition = 'none';
+    onRail();
+    void ball.offsetWidth;
+    ball.style.transition = '';
+    ball.classList.add('morph');
+    rail.classList.add('morphing');
+    circle(cx, cy, r.height);
     haptic('start');
-    animation = requestAnimationFrame(tick);
+    $('signal-note').textContent = t('keepHolding');
+    timer = window.setTimeout(() => {
+      if (phase !== 'ball') return;
+      circle(cx, cy, BALL);
+      ball.classList.add('holding');
+      startedAt = performance.now();
+      beat = 0;
+      raf = requestAnimationFrame(tick);
+    }, 180);
+  };
+
+  // The finale is choreographed with the Web Animations API on transform and opacity only,
+  // so it stays smooth on phones and every step can be cancelled cleanly.
+  const veil = $('send-veil');
+  const wave = ball.querySelector('.ball-wave');
+  const ballEmoji = $('ball-emoji');
+  const ballText = $('ball-text');
+  const calm = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const play = (node, frames, options) => node.animate(frames, { fill: 'both', ...options });
+  const wait = ms => new Promise(resolve => { timer = window.setTimeout(resolve, ms); });
+  const swapText = text => {
+    play(ballText, [{ opacity: 1 }, { opacity: 0 }], { duration: 140, easing: 'ease-in' }).finished.then(() => {
+      ballText.textContent = text;
+      play(ballText, [{ opacity: 0, transform: 'translateY(6px)' }, { opacity: 1, transform: 'none' }], { duration: 280, easing: 'ease-out' });
+    });
+  };
+
+  const resetBall = () => {
+    for (const animation of [...ball.getAnimations({ subtree: true }), ...veil.getAnimations()]) animation.cancel();
+    window.clearTimeout(timer);
+    ball.className = 'send-ball hidden';
+    ball.style.transition = '';
+    veil.classList.add('hidden');
+    phase = 'idle';
+    renderSendState();
+  };
+
+  // The rail comes back from below in a fade, once the ball has gone.
+  const railBack = delay => {
+    rail.classList.remove('morphing');
+    place(0);
+    if (!calm()) rail.animate([{ opacity: 0, transform: 'translateY(10px)' }, { opacity: 1, transform: 'none' }], { duration: 380, delay, easing: 'cubic-bezier(.2, .8, .2, 1)', fill: 'backwards' });
+  };
+
+  // Released too early: the ball closes back into the rail, then cross-fades with it.
+  const backToRail = () => {
+    window.clearTimeout(timer);
+    ball.classList.remove('holding');
+    ball.classList.add('morph', 'back');
+    onRail();
+    timer = window.setTimeout(() => {
+      rail.classList.remove('morphing');
+      place(0, true);
+      play(ball, [{ opacity: 1 }, { opacity: 0 }], { duration: 180, easing: 'ease-out' }).finished.then(resetBall, resetBall);
+    }, 280);
+  };
+
+  // Sent (or refused): content fades, the ball breathes out and dissolves, the veil lifts, the rail returns.
+  const dissolve = delay => {
+    timer = window.setTimeout(() => {
+      // The screen behind is reset while the veil still covers it, so nothing jumps when it shows again.
+      renderSendState();
+      play(ballEmoji, [{ opacity: 1 }, { opacity: 0, transform: 'scale(.9)' }], { duration: 220, easing: 'ease-in' });
+      play(ballText, [{ opacity: 1 }, { opacity: 0 }], { duration: 200, easing: 'ease-in' });
+      const out = play(ball, [{ opacity: 1, transform: 'scale(1)' }, { opacity: 0, transform: calm() ? 'scale(1)' : 'scale(1.12)' }],
+        { duration: 560, delay: 120, easing: 'cubic-bezier(.4, 0, .2, 1)' });
+      play(veil, [{ opacity: 1 }, { opacity: 0 }], { duration: 520, delay: 180, easing: 'ease-out' });
+      railBack(360);
+      out.finished.then(resetBall, resetBall);
+    }, delay);
+  };
+
+  const send = async () => {
+    phase = 'sent';
+    cancelAnimationFrame(raf);
+    window.clearTimeout(timer);
+    const kind = state.signalKind;
+    const emoji = currentEmoji();
+    // From the small ball under the finger to a big disc centred on the emoji button.
+    const from = ball.getBoundingClientRect();
+    const target = $('emoji-button').getBoundingClientRect();
+    const size = Math.min(window.innerWidth - 24, window.innerHeight * 0.56, 380);
+    const cx = Math.min(Math.max(target.left + target.width / 2, size / 2 + 12), window.innerWidth - size / 2 - 12);
+    const cy = Math.max(target.top + target.height / 2, size / 2 + 12);
+    const dx = from.left + from.width / 2 - cx;
+    const dy = from.top + from.height / 2 - cy;
+    const k = from.width / size;
+    for (const animation of ball.getAnimations()) animation.cancel();
+    ball.style.transition = 'none';
+    ball.classList.remove('holding', 'morph', 'back');
+    ball.classList.add('grown');
+    circle(cx, cy, size);
+    ballEmoji.textContent = emoji;
+    ballText.textContent = t('signSending');
+
+    veil.classList.remove('hidden');
+    play(veil, [{ opacity: 0 }, { opacity: 1 }], { duration: 460, easing: 'ease-out' });
+    if (calm()) {
+      play(ball, [{ opacity: 0 }, { opacity: 1 }], { duration: 240, easing: 'ease-out' });
+      play(ballEmoji, [{ opacity: 0 }, { opacity: 1 }], { duration: 240, delay: 120 });
+      play(ballText, [{ opacity: 0 }, { opacity: 1 }], { duration: 240, delay: 160 });
+    } else {
+      const at = `translate(${dx}px, ${dy}px)`;
+      // A small breath in under the finger, then the flight, a soft overshoot and the settle.
+      play(ball, [
+        { transform: `${at} scale(${k})` },
+        { transform: `${at} scale(${k * 0.86})`, offset: 0.12 },
+        { transform: 'translate(0, 0) scale(1.03)', offset: 0.8 },
+        { transform: 'translate(0, 0) scale(1)' },
+      ], { duration: 760, easing: 'cubic-bezier(.3, .7, .2, 1)' });
+      play(wave, [{ opacity: 0.5, transform: 'scale(1)' }, { opacity: 0, transform: 'scale(1.45)' }], { duration: 1100, delay: 600, easing: 'cubic-bezier(.2, .7, .3, 1)' });
+      play(ballEmoji, [{ opacity: 0, transform: 'scale(.4)' }, { opacity: 1, transform: 'scale(1.14)', offset: 0.6 }, { opacity: 1, transform: 'scale(1)' }],
+        { duration: 600, delay: 380, easing: 'ease-out' });
+      play(ballText, [{ opacity: 0, transform: 'translateY(12px)' }, { opacity: 1, transform: 'none' }], { duration: 460, delay: 580, easing: 'cubic-bezier(.2, .8, .2, 1)' });
+    }
+
+    // The result fades in only once the ball has landed, even when the server answers at once.
+    const [reached] = await Promise.all([sendSign(kind, emoji), wait(calm() ? 300 : 900)]);
+    if (phase !== 'sent') return;
+    if (reached.length) {
+      swapText(t('sentTo', { names: listOf(reached) }));
+      haptic('success');
+      // The emoji was for this message only; the people stay ticked for next time.
+      state.signalKind = null;
+      state.signalEmoji = null;
+      if (!demoMode) localStorage.setItem(recipientsKey(), JSON.stringify([...state.signalRecipients]));
+      dissolve(1800);
+    } else {
+      ball.classList.add('failed');
+      swapText($('signal-note').textContent);
+      dissolve(2800);
+    }
+  };
+
+  const cancel = () => {
+    if (phase === 'drag') { phase = 'idle'; place(0, true); return; }
+    if (phase !== 'ball') return;
+    phase = 'cancel';
+    cancelAnimationFrame(raf);
+    haptic('start');
+    $('signal-note').textContent = defaultNote();
+    backToRail();
+  };
+
+  thumb.addEventListener('pointerdown', event => {
+    if (phase !== 'idle') return;
+    if (!ready()) { refuse(); return; }
+    event.preventDefault();
+    try { thumb.setPointerCapture(event.pointerId); } catch { /* The pointer already left. */ }
+    phase = 'drag';
+    drag = { id: event.pointerId, start: event.clientX, origin: x };
+    rail.classList.remove('settling');
   });
-  for (const name of ['pointerup', 'pointercancel', 'lostpointercapture']) hold.addEventListener(name, reset);
-  document.addEventListener('visibilitychange', () => { if (document.hidden) reset(); });
+  thumb.addEventListener('pointermove', event => {
+    if (phase !== 'drag' || event.pointerId !== drag?.id) return;
+    const max = maxX();
+    place(Math.max(0, Math.min(max, drag.origin + (event.clientX - drag.start) * dir())));
+    if (x >= max - 1) toBall();
+  });
+  for (const name of ['pointerup', 'pointercancel', 'lostpointercapture']) {
+    thumb.addEventListener(name, event => {
+      if (!drag || event.pointerId !== drag.id) return;
+      drag = null;
+      cancel();
+    });
+  }
+  // Keyboard and switch users: hold Enter or Space on the slider instead of sliding.
+  thumb.addEventListener('keydown', event => {
+    if (event.key !== 'Enter' && event.key !== ' ') return;
+    event.preventDefault();
+    if (event.repeat || phase !== 'idle') return;
+    if (!ready()) { refuse(); return; }
+    place(maxX());
+    toBall();
+  });
+  thumb.addEventListener('keyup', event => { if (event.key === 'Enter' || event.key === ' ') cancel(); });
+  thumb.addEventListener('blur', () => { if (!drag) cancel(); });
+  document.addEventListener('visibilitychange', () => { if (document.hidden) { drag = null; cancel(); } });
+  window.addEventListener('resize', () => { if (phase === 'idle') place(0); });
 }
 
 // Map-view bottom sheet: tracks the finger 1:1, projects release momentum, snaps, and can be grabbed mid-flight.
@@ -604,7 +916,7 @@ async function loadContacts() {
   if (state.locationMode === 'halo') { startSealedSharing(); pushSealedLocation(true); }
   else stopSealedSharing();
   await loadPositions();
-  loadInbox();
+  state.inboxLoaded = loadInbox();
 }
 
 function renderPrivacy() {
@@ -753,27 +1065,24 @@ async function initialize() {
   $('tab-signals').addEventListener('click', () => showTab('signals'));
   $('tab-contacts').addEventListener('click', () => showTab('contacts'));
   showTab('signals');
-  $('signal-close').addEventListener('click', () => closeSignalModal());
-  $('signal-modal').addEventListener('click', event => { if (event.target === $('signal-modal')) closeSignalModal(); });
-  document.addEventListener('keydown', event => { if (event.key === 'Escape' && !$('signal-modal').classList.contains('hidden')) closeSignalModal(); });
-  $('signal-send').addEventListener('click', async () => {
-    if (!state.signalKind || state.sending) return;
-    $('signal-send').disabled = true;
-    const sent = await sendSign(state.signalKind);
-    $('signal-send').disabled = false;
-    if (sent) { haptic('success'); closeSignalModal(true); }
-    else $('signal-modal-note').textContent = $('signal-note').textContent;
-  });
+  // Draw the signs screen at once; the circle fills in when the contacts arrive.
+  renderSignals();
+  $('emoji-button').addEventListener('click', openEmojiPicker);
+  $('emoji-default').addEventListener('click', () => { state.signalEmoji = null; renderSendState(); closeDialog('emoji-modal'); });
+  for (const id of ['emoji-modal', 'story-modal']) {
+    $(id).addEventListener('click', event => { if (event.target === $(id) || event.target.closest('[data-close]')) closeDialog(id); });
+  }
+  document.addEventListener('keydown', event => { if (event.key === 'Escape') { closeDialog('emoji-modal'); closeDialog('story-modal'); } });
   $('encrypt-signs').addEventListener('change', event => {
     state.signalMode = event.target.checked ? 'sealed' : 'plain';
     localStorage.setItem('halo.signalMode', state.signalMode);
-    $('signal-note').textContent = demoMode ? t('demoHold') : signalModeNote();
+    $('signal-note').textContent = defaultNote();
     haptic('step');
   });
   for (const input of document.querySelectorAll('input[name="location-mode"]')) {
     input.addEventListener('change', () => { if (input.checked) chooseLocationMode(input.value); });
   }
-  initializeHold();
+  initializeRail();
   $('copy-id').addEventListener('click', async () => {
     try { await navigator.clipboard.writeText(String(state.self.id)); setStatus(t('idCopied')); haptic('success'); }
     catch { setStatus(t('copyFailed'), true); }
@@ -788,8 +1097,8 @@ async function initialize() {
   if (demoMode) state.inbox = demoInbox();
   // Publishing this device's public key lets contacts encrypt for it; the private key stays here.
   state.deviceReady = demoMode ? Promise.resolve() : registerDevice(call).catch(error => console.warn('Halo device key', error));
-  loadContacts().then(() => {
-    if (new URLSearchParams(window.location.search).get('inbox') === '1') $('inbox').scrollIntoView({ block: 'start' });
+  loadContacts().then(() => state.inboxLoaded).then(() => {
+    if (new URLSearchParams(window.location.search).get('inbox') === '1') openFirstUnreadStory();
   }).catch(error => setStatus(error.message, true));
   window.setInterval(() => { if (!document.hidden) loadPositions(); }, 15_000);
   document.addEventListener('visibilitychange', () => {

@@ -19,7 +19,7 @@ const demoData = {
 
 // A sign received end-to-end encrypted, as the inbox shows it once decrypted on the device.
 export function demoInbox() {
-  return [{ id: 'demo-sign', senderId: 9001, kind: 'arrived', at: Date.now() - 8 * 60_000 }];
+  return [{ id: 'demo-sign', senderId: 9001, kind: 'arrived', emoji: '🏡', at: Date.now() - 8 * 60_000 }];
 }
 
 export function demoCall(name, input = {}) {

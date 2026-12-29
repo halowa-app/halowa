@@ -15,7 +15,8 @@ import putSealedLocation from '../tgcloud/endpoints/putSealedLocation.js';
 import getSealedLocations from '../tgcloud/endpoints/getSealedLocations.js';
 import onMessage from '../tgcloud/handlers/message.js';
 import { nativeStore } from '../tgcloud/lib/nativeStore.js';
-import { SIGNALS_PER_HOUR } from '../tgcloud/lib/sealed.js';
+import { SIGN_EMOJI, SIGNAL_KINDS, SIGNALS_PER_HOUR } from '../tgcloud/lib/sealed.js';
+import * as signs from '../miniapp/signs.js';
 import { context, generateIdentity, open, seal } from '../miniapp/crypto.js';
 
 const ctx = user => ({ initData: { user } });
@@ -46,6 +47,16 @@ test('a plain sign arrives as a Telegram message in the recipient’s language',
   assert.equal(sent[0].chat_id, bob.id);
   assert.match(sent[0].text, /^Alice Martin vous fait signe : /);
   assert.ok(sent[0].reply_markup.inline_keyboard[0][0].web_app.url.startsWith('https://'));
+});
+
+test('the chosen emoji leads the Telegram message, and only listed emoji are accepted', async () => {
+  await sendSignal({ mode: 'plain', kind: 'arrived', emoji: '🏡', recipientIds: [bob.id] }, ctx(alice));
+  assert.match(sent[0].text, /^🏡 Alice Martin vous fait signe : /);
+  await assert.rejects(sendSignal({ mode: 'plain', kind: 'arrived', emoji: '<b>', recipientIds: [bob.id] }, ctx(alice)), { code: 'INVALID_SIGNAL' });
+  // The Mini App offers exactly what the server accepts.
+  assert.deepEqual(signs.SIGN_EMOJI, SIGN_EMOJI);
+  assert.deepEqual(signs.SIGNAL_KINDS, SIGNAL_KINDS);
+  for (const kind of SIGNAL_KINDS) assert.ok(SIGN_EMOJI.includes(signs.KIND_EMOJI[kind]));
 });
 
 test('signs only go to accepted contacts, with a known kind, and are rate limited', async () => {
