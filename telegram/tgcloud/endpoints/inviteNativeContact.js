@@ -1,21 +1,26 @@
-import { EndpointError } from 'sdk';
-import { db } from 'sdk';
-import { eq } from 'sdk/db';
-import { nativeProfiles } from '../schema.js';
 import { store } from '../lib/store.js';
 import { syncNativeProfile } from '../lib/nativeContacts.js';
+import { fail } from '../lib/i18n.js';
 
+const refusals = {
+  exists: ['alreadyInvited', 'ALREADY_CONNECTED'],
+  blocked: ['inviteBlocked', 'INVITE_BLOCKED'],
+  limited: ['inviteLimit', 'INVITE_LIMIT'],
+};
+
+// The answer is the same whether or not the ID belongs to a Halo user, so IDs cannot be probed.
+// An invitation to someone who has not opened Halo yet waits until they do.
 export default async function (input, ctx) {
   const requesterId = ctx.initData.user.id;
   const inviteeId = input?.inviteeId;
   if (!Number.isSafeInteger(inviteeId) || inviteeId <= 0 || inviteeId === requesterId) {
-    throw new EndpointError('Choose a valid contact ID.', { code: 'INVALID_CONTACT' });
+    throw fail(ctx, 'invalidId', 'INVALID_CONTACT');
   }
   await syncNativeProfile(ctx.initData.user);
-  const profile = await db.select().from(nativeProfiles).where(eq(nativeProfiles.userId, inviteeId)).get();
-  if (!profile) throw new EndpointError('This person must open Halo first.', { code: 'CONTACT_NOT_FOUND' });
-  if (!await store.invite(requesterId, inviteeId)) {
-    throw new EndpointError('A contact request already exists.', { code: 'ALREADY_CONNECTED' });
+  const status = await store.tryInvite(requesterId, inviteeId);
+  if (status !== 'ok') {
+    const [key, code] = refusals[status];
+    throw fail(ctx, key, code);
   }
   return { invited: true };
 }

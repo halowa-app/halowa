@@ -1,16 +1,51 @@
 import { db } from 'sdk';
 import { and, eq, lt } from 'sdk/db';
-import { contacts, latestPositions, nativeLocationGrants, permissions } from '../schema.js';
+import { contactBlocks, contacts, inviteEvents, latestPositions, nativeLocationGrants, permissions } from '../schema.js';
 
 const pairId = (a, b) => `${Math.min(a, b)}:${Math.max(a, b)}`;
 const permissionId = (owner, viewer) => `${owner}:${viewer}`;
+const dayMs = 24 * 60 * 60 * 1000;
+
+export const INVITES_PER_DAY = 20;
+export const DECLINE_COOLDOWN_MS = 30 * dayMs;
 
 export const store = {
-  async invite(requesterId, inviteeId) {
+  // Creates the invitation when allowed. Returns 'ok' | 'exists' | 'blocked' (refused less than 30 days ago)
+  // | 'limited' (daily cap reached).
+  // Whether the invitee has ever opened Halo is deliberately not part of the answer.
+  async tryInvite(requesterId, inviteeId, now = Date.now()) {
     const id = pairId(requesterId, inviteeId);
-    if (await db.select().from(contacts).where(eq(contacts.id, id)).get()) return false;
-    await db.insert(contacts).values({ id, requesterId, inviteeId, approved: false }).run();
-    return true;
+    if (await db.select().from(contacts).where(eq(contacts.id, id)).get()) return 'exists';
+    const block = await db.select().from(contactBlocks).where(eq(contactBlocks.id, permissionId(requesterId, inviteeId))).get();
+    if (block && block.blockedUntil > now) return 'blocked';
+    const sent = await db.select().from(inviteEvents).where(eq(inviteEvents.requesterId, requesterId)).all();
+    if (sent.filter(event => event.createdAt > now - dayMs).length >= INVITES_PER_DAY) return 'limited';
+    try {
+      await db.insert(contacts).values({ id, requesterId, inviteeId, approved: false }).run();
+    } catch (error) {
+      // Two people inviting each other at the same moment: the second insert loses the race.
+      if (await db.select().from(contacts).where(eq(contacts.id, id)).get()) return 'exists';
+      throw error;
+    }
+    await db.insert(inviteEvents).values({ id: `${requesterId}:${inviteeId}:${now}`, requesterId, createdAt: now }).onConflictDoUpdate({
+      target: inviteEvents.id, set: { createdAt: now },
+    }).run();
+    return 'ok';
+  },
+  async invite(requesterId, inviteeId, now = Date.now()) {
+    return await this.tryInvite(requesterId, inviteeId, now) === 'ok';
+  },
+  async decline(inviteeId, requesterId, now = Date.now()) {
+    await this.disconnect(inviteeId, requesterId);
+    const id = permissionId(requesterId, inviteeId);
+    const blockedUntil = now + DECLINE_COOLDOWN_MS;
+    await db.insert(contactBlocks).values({ id, blockedUntil }).onConflictDoUpdate({
+      target: contactBlocks.id, set: { blockedUntil },
+    }).run();
+  },
+  async pruneInvites(now = Date.now()) {
+    await db.delete(inviteEvents).where(lt(inviteEvents.createdAt, now - dayMs)).run();
+    await db.delete(contactBlocks).where(lt(contactBlocks.blockedUntil, now)).run();
   },
   async accept(inviteeId, requesterId) {
     const result = await db.update(contacts).set({ approved: true }).where(and(

@@ -5,13 +5,28 @@ import { nativeStore } from './nativeStore.js';
 
 export const contactId = (a, b) => `${Math.min(a, b)}:${Math.max(a, b)}`;
 
+// Telegram signs photo_url inside initData; still, only keep an https address on a Telegram host.
+export function safePhotoUrl(value) {
+  if (typeof value !== 'string' || value.length > 512) return null;
+  try {
+    const url = new URL(value);
+    const host = url.hostname;
+    const telegramHost = host === 't.me' || host.endsWith('.t.me') || host === 'telegram.org' ||
+      host.endsWith('.telegram.org') || host.endsWith('.telegram-cdn.org');
+    return url.protocol === 'https:' && telegramHost ? url.href : null;
+  } catch {
+    return null;
+  }
+}
+
 export async function syncNativeProfile(user) {
   const name = [user.first_name, user.last_name].filter(Boolean).join(' ').trim().slice(0, 100) || `Telegram ${user.id}`;
   const username = typeof user.username === 'string' ? user.username.slice(0, 64) : null;
-  const profile = { userId: user.id, name, username, updatedAt: Date.now() };
+  const photoUrl = safePhotoUrl(user.photo_url);
+  const profile = { userId: user.id, name, username, photoUrl, updatedAt: Date.now() };
   await db.insert(nativeProfiles).values(profile).onConflictDoUpdate({
     target: nativeProfiles.userId,
-    set: { name, username, updatedAt: profile.updatedAt },
+    set: { name, username, photoUrl, updatedAt: profile.updatedAt },
   }).run();
   return profile;
 }
@@ -23,16 +38,21 @@ export async function listNativeContacts(user) {
   )).all();
   const people = await Promise.all(rows.map(async row => {
     const otherId = row.requesterId === user.id ? row.inviteeId : row.requesterId;
-    const profile = await db.select().from(nativeProfiles).where(eq(nativeProfiles.userId, otherId)).get();
     const approved = row.approved === true;
+    const status = approved ? 'approved' : row.requesterId === user.id ? 'outgoing' : 'incoming';
+    // Someone you invited stays anonymous until they accept: inviting an ID must not reveal who it is.
+    // An incoming request shows its sender, who chose to reveal themselves by inviting.
+    const profile = status === 'outgoing' ? null
+      : await db.select().from(nativeProfiles).where(eq(nativeProfiles.userId, otherId)).get();
     return {
       id: otherId,
-      name: profile?.name || `Telegram ${otherId}`,
+      name: status === 'outgoing' ? null : profile?.name || `Telegram ${otherId}`,
       username: profile?.username || null,
-      status: approved ? 'approved' : row.requesterId === user.id ? 'outgoing' : 'incoming',
+      photoUrl: profile?.photoUrl || null,
+      status,
       canSeeMe: approved && await nativeStore.hasGrant(user.id, otherId),
       canSeeThem: approved && await nativeStore.hasGrant(otherId, user.id),
     };
   }));
-  return { self: { id: self.userId, name: self.name }, contacts: people };
+  return { self: { id: self.userId, name: self.name, photoUrl: self.photoUrl }, contacts: people };
 }

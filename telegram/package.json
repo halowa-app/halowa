@@ -3,7 +3,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "test": "node --test test/nativeLocation.test.mjs test/protocol.test.mjs",
+    "test": "node --import ./test/support/register.mjs --test test/nativeLocation.test.mjs test/protocol.test.mjs test/contacts.test.mjs",
     "build": "node ../node_modules/vite/bin/vite.js build miniapp",
     "status": "tgcloud status",
     "deploy": "npm run build && tgcloud push",

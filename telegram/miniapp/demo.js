@@ -1,7 +1,9 @@
+import { t } from './i18n.js';
+
 export const demoMode = new URLSearchParams(window.location.search).get('demo') === '1';
 
 const demoData = {
-  self: { id: 9000, name: 'Vous' },
+  self: { id: 9000, get name() { return t('you'); } },
   contacts: [
     { id: 9001, name: 'Léa', username: 'lea_demo', status: 'approved', canSeeMe: true, canSeeThem: true },
     { id: 9002, name: 'Camille', username: 'camille_demo', status: 'approved', canSeeMe: false, canSeeThem: true },
@@ -24,25 +26,25 @@ export function demoCall(name, input = {}) {
       return { positions: demoData.positions.filter(position => input.ownerIds.includes(position.ownerId) &&
         (position.ownerId === demoData.self.id || demoData.contacts.some(contact => contact.id === position.ownerId && contact.status === 'approved' && contact.canSeeThem))) };
     case 'setNativeLocationGrant':
-      if (!person || person.status !== 'approved') throw new Error('Contact non autorisé.');
+      if (!person || person.status !== 'approved') throw new Error(t('demoNotAllowed'));
       person.canSeeMe = input.allowed;
       return { allowed: input.allowed };
     case 'inviteNativeContact':
       if (!Number.isSafeInteger(input.inviteeId) || input.inviteeId <= 0 || demoData.contacts.some(contact => contact.id === input.inviteeId)) {
-        throw new Error('Choisissez un identifiant fictif disponible.');
+        throw new Error(t('demoPickFreeId'));
       }
-      demoData.contacts.push({ id: input.inviteeId, name: `Contact ${input.inviteeId}`, username: null, status: 'outgoing', canSeeMe: false, canSeeThem: false });
+      demoData.contacts.push({ id: input.inviteeId, name: null, username: null, status: 'outgoing', canSeeMe: false, canSeeThem: false });
       return { invited: true };
     case 'respondNativeContact':
-      if (!person || person.status !== 'incoming') throw new Error('Invitation introuvable.');
+      if (!person || person.status !== 'incoming') throw new Error(t('requestNotFound'));
       if (input.accepted) person.status = 'approved';
       else demoData.contacts = demoData.contacts.filter(contact => contact !== person);
       return { accepted: input.accepted };
     case 'removeNativeContact':
-      if (!person) throw new Error('Contact introuvable.');
+      if (!person) throw new Error(t('contactNotFound'));
       demoData.contacts = demoData.contacts.filter(contact => contact !== person);
       return { removed: true };
     default:
-      throw new Error('Fonction indisponible en démonstration.');
+      throw new Error(t('demoUnavailable'));
   }
 }

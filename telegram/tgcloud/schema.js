@@ -51,5 +51,19 @@ export const nativeProfiles = table('native_profiles', {
   userId: integer('user_id').primaryKey(),
   name: text('name').notNull(),
   username: text('username'),
+  photoUrl: text('photo_url'),
   updatedAt: integer('updated_at').notNull(),
+});
+
+// Directional cool-down after a refusal: requester_id cannot invite invitee_id again before blocked_until.
+export const contactBlocks = table('contact_blocks', {
+  id: text('id').primaryKey(),
+  blockedUntil: integer('blocked_until').notNull(),
+});
+
+// One row per sent invitation, kept for a day, to cap how many invitations one account can send.
+export const inviteEvents = table('invite_events', {
+  id: text('id').primaryKey(),
+  requesterId: integer('requester_id').notNull(),
+  createdAt: integer('created_at').notNull(),
 });

@@ -1,47 +1,116 @@
 <!doctype html>
-<html lang="fr">
+<html lang="en">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <meta name="theme-color" content="#f6f7f2" />
+    <meta name="theme-color" content="#fff6ea" />
     <title>Halo</title>
     <script src="https://telegram.org/js/telegram-web-app.js"></script>
   </head>
   <body>
     <div id="app" class="view-signals">
-      <div id="map" aria-label="Carte Halo"></div>
+      <div id="map" data-i18n-aria="mapLabel" aria-label="Halo map"></div>
+
       <header class="topbar">
-        <div class="brand"><span class="brand-mark">✳</span><div><strong>halo</strong><small>Un lien avec vos proches</small></div></div>
-        <div class="top-pills"><span id="demo-badge" class="demo-badge hidden">DÉMO · données fictives</span><span class="privacy-pill">Cercle privé</span></div>
+        <div class="brand">
+          <span class="brand-mark" aria-hidden="true">
+            <svg viewBox="0 0 32 32" width="32" height="32"><ellipse cx="16" cy="9" rx="9" ry="3.2" fill="none" stroke="currentColor" stroke-width="2.4"/><circle cx="16" cy="19" r="8" fill="currentColor"/></svg>
+          </span>
+          <strong>halo</strong>
+        </div>
+        <div class="top-pills">
+          <span id="demo-badge" class="demo-badge hidden"><span data-i18n="demo">Demo</span><span class="sr-only" data-i18n="demoHint">, fictional data</span></span>
+          <span class="privacy-pill"><span class="icon" data-icon="lock" aria-hidden="true"></span><span data-i18n="privateCircle">Private circle</span></span>
+        </div>
       </header>
-      <button id="locate" class="locate" type="button" aria-label="Centrer la carte">⌖</button>
-      <main class="sheet">
-        <div class="handle"></div>
-        <div class="sheet-head"><div><span class="eyebrow">RESTER PROCHES</span><h1>Votre cercle</h1></div><button id="refresh" class="round-button" type="button" aria-label="Actualiser">↻</button></div>
-        <p id="status" class="status" role="status">Connexion à Telegram…</p>
-        <div class="tabs" role="tablist" aria-label="Navigation Halo"><button id="tab-signals" class="tab active" type="button" role="tab" aria-selected="true" aria-controls="signals-panel">Je vais bien</button><button id="tab-map" class="tab" type="button" role="tab" aria-selected="false" aria-controls="map-panel">Carte</button><button id="tab-contacts" class="tab" type="button" role="tab" aria-selected="false" aria-controls="contacts-panel">Contacts</button></div>
+
+      <button id="locate" class="fab locate" type="button" data-i18n-aria="locateMe" aria-label="Center the map on me"><span class="icon" data-icon="navigation" aria-hidden="true"></span></button>
+
+      <main id="sheet" class="sheet">
+        <div id="sheet-grip" class="sheet-grip">
+          <button id="sheet-handle" class="handle" type="button" data-i18n-aria="expandPanel" aria-label="Expand the panel"><span></span></button>
+          <div class="sheet-head">
+            <div>
+              <h1 id="sheet-title" data-i18n="yourCircle">Your circle</h1>
+              <p id="status" class="status" role="status" data-i18n="connecting">Connecting to Telegram…</p>
+            </div>
+            <button id="refresh" class="icon-button" type="button" data-i18n-aria="refresh" aria-label="Refresh"><span class="icon" data-icon="refresh" aria-hidden="true"></span></button>
+          </div>
+        </div>
+
         <section id="map-panel" class="panel hidden" role="tabpanel" aria-labelledby="tab-map">
-          <div class="share-card"><span class="share-icon">↗</span><div><strong>Partager ma position</strong><small>Activez la position en direct dans le chat du bot.</small></div><button id="open-bot" class="small-button" type="button">Ouvrir</button></div>
           <div id="people" class="people"></div>
-          <p class="footnote">Seule la dernière position est conservée. Telegram choisit la fréquence des mises à jour. Pour arrêter, stoppez le partage dans la conversation avec le bot.</p>
+          <div class="share-card">
+            <span class="share-icon" aria-hidden="true"><span class="icon" data-icon="pin"></span></span>
+            <div><strong data-i18n="shareTitle">Share my location</strong><small data-i18n="shareText">Turn on live location in the chat with the bot.</small></div>
+            <button id="open-bot" class="pill-button" type="button" data-i18n="open">Open</button>
+          </div>
+          <p class="footnote" data-i18n="mapFootnote"></p>
         </section>
+
         <section id="signals-panel" class="panel" role="tabpanel" aria-labelledby="tab-signals">
-          <div class="signal-intro"><span class="eyebrow">UN GESTE POUR RASSURER</span><h2>Je vais bien.</h2><p>Un signe simple pour rassurer les personnes que vous choisissez.</p></div>
-          <div class="signal-recipient-head"><span>À qui envoyer ce signe ?</span><span>Votre cercle approuvé</span></div>
-          <div id="signal-recipients" class="signal-recipients"></div>
-          <div class="hold-stage"><span class="hold-pulse hold-pulse-one" aria-hidden="true"></span><span class="hold-pulse hold-pulse-two" aria-hidden="true"></span><button id="hold-signal" class="hold-signal" type="button" aria-label="Maintenir trois secondes pour confirmer Je vais bien"><span class="hold-fill"></span><span class="hold-copy"><span class="hold-symbol" aria-hidden="true">✓</span><strong>Je vais bien</strong><small>Maintenir 3 secondes</small></span></button></div>
+          <div class="signal-intro">
+            <h2 data-i18n="fineTitle">I’m OK.</h2>
+            <p data-i18n="fineText"></p>
+          </div>
+          <div class="section-head"><h3 data-i18n="whoTitle"></h3><span data-i18n="whoHint"></span></div>
+          <div id="signal-recipients" class="recipients"></div>
+          <div class="hold-stage">
+            <span class="hold-pulse hold-pulse-one" aria-hidden="true"></span>
+            <span class="hold-pulse hold-pulse-two" aria-hidden="true"></span>
+            <button id="hold-signal" class="hold-signal" type="button" data-i18n-aria="holdLabel" aria-label="Hold for three seconds to confirm I’m OK">
+              <span class="hold-copy">
+                <span class="hold-symbol" aria-hidden="true"><span class="icon" data-icon="check"></span></span>
+                <strong data-i18n="holdTitle">I’m OK</strong>
+                <small data-i18n="holdHint">Hold for 3 seconds</small>
+              </span>
+            </button>
+          </div>
           <p id="signal-note" class="signal-note" role="status"></p>
-          <h3 class="signal-heading">D’autres petits signes</h3>
+          <div class="section-head"><h3 data-i18n="moreSigns"></h3></div>
           <div id="signal-phrases" class="signal-phrases"></div>
-          <p class="footnote">Les signaux chiffrés de la version Telegram sont en cours de raccordement. La démo simule leur envoi, sans contacter personne.</p>
+          <p class="footnote" data-i18n="signalsFootnote"></p>
         </section>
+
         <section id="contacts-panel" class="panel hidden" role="tabpanel" aria-labelledby="tab-contacts">
-          <div class="identity-card"><div><small>VOTRE IDENTIFIANT HALO</small><strong id="my-id">—</strong><span>Partagez-le uniquement avec une personne de confiance.</span></div><button id="copy-id" class="small-button" type="button">Copier</button></div>
-          <form id="invite-form" class="invite-form"><label for="invite-id">Ajouter une personne</label><div><input id="invite-id" inputmode="numeric" autocomplete="off" placeholder="Son identifiant Halo" required /><button type="submit">Inviter</button></div><small>Elle doit avoir ouvert Halo une première fois.</small></form>
+          <div class="identity-card">
+            <div>
+              <small data-i18n="yourId">Your Halo ID</small>
+              <strong id="my-id">—</strong>
+              <span data-i18n="yourIdHint"></span>
+            </div>
+            <button id="copy-id" class="pill-button pill-light" type="button"><span class="icon" data-icon="copy" aria-hidden="true"></span><span data-i18n="copy">Copy</span></button>
+          </div>
+          <form id="invite-form" class="invite-form">
+            <label for="invite-id" data-i18n="addPerson">Add someone</label>
+            <div>
+              <input id="invite-id" inputmode="numeric" autocomplete="off" data-i18n-placeholder="theirId" placeholder="Their Halo ID" aria-describedby="invite-help" required />
+              <button type="submit" class="pill-button"><span class="icon" data-icon="userPlus" aria-hidden="true"></span><span data-i18n="invite">Invite</span></button>
+            </div>
+            <small id="invite-help" data-i18n="inviteHint"></small>
+          </form>
           <div id="contacts" class="contacts"></div>
         </section>
-        <div id="signal-modal" class="signal-modal hidden" role="dialog" aria-modal="true" aria-label="Choisir les destinataires"><div class="signal-dialog"><button id="signal-close" class="signal-close" type="button" aria-label="Fermer">×</button><span class="eyebrow">ENVOYER UN SIGNE</span><h2 id="signal-message"></h2><p>Choisissez les personnes qui recevront ce signe.</p><div id="signal-choices"></div><button id="signal-send" class="signal-send" type="button">Envoyer le signe</button><p id="signal-modal-note"></p></div></div>
       </main>
+
+      <nav class="tabs" role="tablist" data-i18n-aria="navLabel" aria-label="Halo navigation">
+        <button id="tab-signals" class="tab active" type="button" role="tab" aria-selected="true" aria-controls="signals-panel"><span class="icon" data-icon="heart" aria-hidden="true"></span><span data-i18n="tabFine">I’m OK</span></button>
+        <button id="tab-map" class="tab" type="button" role="tab" aria-selected="false" aria-controls="map-panel"><span class="icon" data-icon="map" aria-hidden="true"></span><span data-i18n="tabMap">Map</span></button>
+        <button id="tab-contacts" class="tab" type="button" role="tab" aria-selected="false" aria-controls="contacts-panel"><span class="tab-icon"><span class="icon" data-icon="users" aria-hidden="true"></span><span id="contacts-badge" class="tab-badge hidden" aria-hidden="true"></span></span><span data-i18n="tabContacts">Contacts</span></button>
+      </nav>
+
+      <div id="signal-modal" class="signal-modal hidden" role="dialog" aria-modal="true" aria-labelledby="signal-message">
+        <div class="signal-dialog">
+          <span class="dialog-grabber" aria-hidden="true"></span>
+          <button id="signal-close" class="icon-button signal-close" type="button" data-i18n-aria="close" aria-label="Close"><span class="icon" data-icon="x" aria-hidden="true"></span></button>
+          <p class="dialog-kicker" data-i18n="sendSign">Send a sign</p>
+          <h2 id="signal-message"></h2>
+          <p data-i18n="pickPeople"></p>
+          <div id="signal-choices" class="recipients recipients-wrap"></div>
+          <button id="signal-send" class="signal-send" type="button"><span class="icon" data-icon="send" aria-hidden="true"></span><span data-i18n="sendTheSign">Send the sign</span></button>
+          <p id="signal-modal-note"></p>
+        </div>
+      </div>
     </div>
     <script type="module" src="/main.js"></script>
   </body>
