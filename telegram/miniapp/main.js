@@ -690,6 +690,35 @@ function showTab(tab) {
   }
 }
 
+// Real full screen on phones (Telegram 8.0+): the map runs edge to edge under the status bar,
+// and the layout keeps clear of the device notch and of Telegram's floating Close / menu buttons.
+function applySafeArea() {
+  const device = webApp?.safeAreaInset || {};
+  const telegram = webApp?.contentSafeAreaInset || {};
+  const root = document.documentElement.style;
+  root.setProperty('--halo-safe-top', `${(device.top || 0) + (telegram.top || 0)}px`);
+  root.setProperty('--halo-safe-bottom', `${(device.bottom || 0) + (telegram.bottom || 0)}px`);
+  state.map?.resize();
+}
+
+function enterFullscreen() {
+  if (!webApp) return;
+  try {
+    webApp.expand();
+    const atLeast = version => webApp.isVersionAtLeast?.(version);
+    // Dragging the sheet or the map must not swipe the Mini App closed.
+    if (atLeast('7.7')) webApp.disableVerticalSwipes();
+    if (!atLeast('8.0')) return;
+    for (const name of ['safeAreaChanged', 'contentSafeAreaChanged', 'fullscreenChanged']) webApp.onEvent(name, applySafeArea);
+    webApp.onEvent('fullscreenFailed', event => console.warn('Halo full screen', event?.error));
+    applySafeArea();
+    // Desktop clients would cover the whole monitor: full screen is for phones only.
+    if (['ios', 'android', 'android_x'].includes(webApp.platform) && !webApp.isFullscreen) webApp.requestFullscreen();
+  } catch (error) {
+    console.warn('Halo full screen', error);
+  }
+}
+
 async function initialize() {
   await loadLanguage(webApp?.initDataUnsafe?.user?.language_code || navigator.language);
   translateDocument();
@@ -755,7 +784,7 @@ async function initialize() {
     mutate('inviteNativeContact', { inviteeId }).then(() => { $('invite-id').value = ''; });
   });
   webApp?.ready();
-  webApp?.expand();
+  enterFullscreen();
   if (demoMode) state.inbox = demoInbox();
   // Publishing this device's public key lets contacts encrypt for it; the private key stays here.
   state.deviceReady = demoMode ? Promise.resolve() : registerDevice(call).catch(error => console.warn('Halo device key', error));

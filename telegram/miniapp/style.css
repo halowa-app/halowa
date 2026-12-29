@@ -6,6 +6,9 @@
 */
 
 :root {
+  /* In Telegram full screen, the device inset plus Telegram's own Close / menu buttons (set from main.js). */
+  --safe-top: max(env(safe-area-inset-top), var(--halo-safe-top, 0px));
+  --safe-bottom: max(env(safe-area-inset-bottom), var(--halo-safe-bottom, 0px));
   /* Type */
   --font: 'Nunito Variable', ui-rounded, 'SF Pro Rounded', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
   --text-xs: 13px;
@@ -119,12 +122,12 @@ p { margin: 0; }
 #app { position: relative; min-height: 100dvh; overflow: hidden; }
 #map { position: fixed; inset: 0; z-index: var(--z-map); background: var(--cream-deep); transition: opacity .35s var(--ease-out); }
 .maplibregl-control-container { font-family: inherit; }
-.maplibregl-ctrl-bottom-right { bottom: auto; top: calc(env(safe-area-inset-top) + 128px); right: 6px; }
+.maplibregl-ctrl-bottom-right { bottom: auto; top: calc(var(--safe-top) + 128px); right: 6px; }
 
 .topbar {
   position: fixed; z-index: var(--z-nav); top: 0; left: 50%; transform: translateX(-50%);
   width: min(100%, 520px); display: flex; align-items: center; justify-content: space-between; gap: 10px;
-  padding: calc(env(safe-area-inset-top) + 14px) 16px 10px; pointer-events: none;
+  padding: calc(var(--safe-top) + 14px) 16px 10px; pointer-events: none;
 }
 .brand, .top-pills > * { pointer-events: auto; }
 .brand {
@@ -149,7 +152,7 @@ p { margin: 0; }
   box-shadow: var(--shadow-md); transition: transform var(--press) var(--ease-out);
 }
 .fab:active { transform: scale(.92); }
-.locate { inset-inline-end: 16px; top: calc(env(safe-area-inset-top) + 72px); }
+.locate { inset-inline-end: 16px; top: calc(var(--safe-top) + 72px); }
 .locate .icon { width: 24px; height: 24px; color: var(--halo-blue); }
 
 /* ───────────── Sheet (shared) ───────────── */
@@ -245,7 +248,7 @@ h1 { font-size: var(--text-2xl); font-weight: 900; letter-spacing: -.03em; line-
 /* ───────────── Bottom navigation (every view) ───────────── */
 
 .tabs {
-  position: fixed; z-index: var(--z-nav); left: 50%; bottom: calc(env(safe-area-inset-bottom) + 12px);
+  position: fixed; z-index: var(--z-nav); left: 50%; bottom: calc(var(--safe-bottom) + 12px);
   transform: translateX(-50%); width: min(calc(100% - 24px), 440px);
   display: flex; gap: 4px; padding: 6px; border-radius: var(--r-pill);
   background: var(--paper-glass); backdrop-filter: blur(20px) saturate(170%); -webkit-backdrop-filter: blur(20px) saturate(170%);
@@ -271,7 +274,7 @@ h1 { font-size: var(--text-2xl); font-weight: 900; letter-spacing: -.03em; line-
 
 #app.view-map .sheet {
   position: fixed; left: 50%; bottom: 0; width: min(100%, 520px); margin-left: calc(min(100%, 520px) / -2);
-  height: calc(100dvh - env(safe-area-inset-top) - 76px);
+  height: calc(100dvh - var(--safe-top) - 76px);
   display: flex; flex-direction: column; padding: 4px 16px 0;
   border-radius: var(--r-lg) var(--r-lg) 0 0; background: var(--paper-glass);
   backdrop-filter: blur(24px) saturate(170%); -webkit-backdrop-filter: blur(24px) saturate(170%);
@@ -283,7 +286,7 @@ h1 { font-size: var(--text-2xl); font-weight: 900; letter-spacing: -.03em; line-
 /* The panel scrolls, so it clips what overflows it: leave room around the rows for their halo and shadow. */
 #app.view-map #map-panel {
   flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain;
-  margin: -4px -8px 0; padding: 4px 8px calc(env(safe-area-inset-bottom) + 100px);
+  margin: -4px -8px 0; padding: 4px 8px calc(var(--safe-bottom) + 100px);
 }
 
 .people { display: grid; gap: 8px; }
@@ -329,7 +332,7 @@ button.person-row:active { transform: scale(.98); }
 #app.view-signals .locate, #app.view-contacts .locate { display: none; }
 #app.view-signals .sheet, #app.view-contacts .sheet {
   width: min(100%, 520px); height: 100dvh; overflow-y: auto; overscroll-behavior: contain; margin: 0 auto;
-  padding: calc(env(safe-area-inset-top) + 84px) 18px calc(env(safe-area-inset-bottom) + 110px);
+  padding: calc(var(--safe-top) + 84px) 18px calc(var(--safe-bottom) + 110px);
 }
 #app.view-signals .sheet-grip, #app.view-contacts .handle { display: none; }
 #app.view-contacts .sheet-grip { margin-bottom: 18px; touch-action: auto; }
@@ -466,7 +469,7 @@ button.person-row:active { transform: scale(.98); }
 }
 .signal-dialog {
   position: relative; width: min(100%, 520px); max-height: 90dvh; overflow: auto;
-  padding: 10px 20px calc(env(safe-area-inset-bottom) + 22px); border-radius: var(--r-lg) var(--r-lg) 0 0;
+  padding: 10px 20px calc(var(--safe-bottom) + 22px); border-radius: var(--r-lg) var(--r-lg) 0 0;
   background: var(--cream); box-shadow: var(--shadow-lg); animation: sheet-up .45s var(--ease-sheet);
 }
 .dialog-grabber { display: block; width: 40px; height: 5px; margin: 0 auto 14px; border-radius: var(--r-pill); background: var(--line-strong); }
