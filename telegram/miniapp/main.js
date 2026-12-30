@@ -472,9 +472,10 @@ function openFirstUnreadStory() {
   if (person) openStory(person);
 }
 
-function openEmojiPicker() {
+// The grid is built once (its images load and decode while the sheet is still closed); opening only marks the current emoji.
+function buildEmojiGrid() {
   const grid = $('emoji-grid');
-  grid.replaceChildren();
+  if (grid.childElementCount) return;
   for (const emoji of SIGN_EMOJI) {
     const node = button('', () => {
       // Picking the sign's own emoji is the same as keeping the default.
@@ -483,10 +484,16 @@ function openEmojiPicker() {
       renderSendState();
       closeDialog('emoji-modal');
     }, 'emoji-choice emoji');
+    node.dataset.emoji = emoji;
     node.append(emojiImg(emoji));
-    node.setAttribute('aria-pressed', String(emoji === currentEmoji()));
     grid.append(node);
   }
+}
+
+function openEmojiPicker() {
+  buildEmojiGrid();
+  $('emoji-button').closest('.popout')?.classList.remove('is-open');
+  for (const node of $('emoji-grid').children) node.setAttribute('aria-pressed', String(node.dataset.emoji === currentEmoji()));
   $('emoji-default').classList.toggle('hidden', !state.signalEmoji);
   openDialog('emoji-modal');
 }
@@ -591,13 +598,19 @@ function heartbeat(ball) {
 // The demo can show the signs screen in several styles so they can be compared on a phone:
 // "cozy" (the current design), two Apple-style skins over the same DOM, and a version built only from
 // Telegram's own components (TelegramUI, React, loaded on demand). Real users always get "cozy".
-const SKINS = ['cozy', 'lampe', 'liste', 'tgui'];
+const SKINS = ['cozy', 'express', 'lampe', 'liste', 'tgui'];
+// Styles drawn by React (TelegramUI), loaded only when chosen.
+const REACT_SKINS = {
+  tgui: () => import('./tgui/signs-tgui.jsx').then(module => module.mountSignsTgui),
+  express: () => import('./tgui/signs-express.jsx').then(module => module.mountSignsExpress),
+};
+const DAY_ONLY = new Set(['cozy', 'express']);
 const THEMES = ['auto', 'day', 'night'];
 const skinListeners = new Set();
 const notifySkins = () => { for (const listener of skinListeners) listener(); };
 let skin = 'cozy';
 let skinTheme = 'auto';
-let tguiApp = null;
+let reactSkin = null;
 
 const systemNight = () => (webApp?.colorScheme ? webApp.colorScheme === 'dark' : window.matchMedia('(prefers-color-scheme: dark)').matches);
 const isNight = () => skinTheme === 'night' || (skinTheme === 'auto' && systemNight());
@@ -659,8 +672,8 @@ async function applySkin(next = skin, theme = skinTheme) {
   const app = $('app');
   for (const name of SKINS) app.classList.toggle(`skin-${name}`, skin === name);
   app.classList.toggle('skin-apple', skin === 'lampe' || skin === 'liste');
-  app.classList.toggle('theme-night', skin !== 'cozy' && isNight());
-  $('tgui-root').classList.toggle('hidden', skin !== 'tgui');
+  app.classList.toggle('theme-night', !DAY_ONLY.has(skin) && isNight());
+  $('tgui-root').classList.toggle('hidden', !REACT_SKINS[skin]);
   if (demoMode) {
     localStorage.setItem('halo.demoSkin', skin);
     localStorage.setItem('halo.demoTheme', skinTheme);
@@ -670,17 +683,17 @@ async function applySkin(next = skin, theme = skinTheme) {
   renderSkinPicker();
   renderSendState();
   renderStories();
-  if (skin === 'tgui') {
-    if (!tguiApp) {
-      const { mountSignsTgui } = await import('./tgui/signs-tgui.jsx');
-      if (skin !== 'tgui') return;
-      tguiApp = mountSignsTgui($('tgui-root'), signsApi);
-    }
-    notifySkins();
-  } else if (tguiApp) {
-    tguiApp.unmount();
-    tguiApp = null;
+  if (reactSkin && reactSkin.name !== skin) {
+    reactSkin.app.unmount();
+    reactSkin = null;
   }
+  if (REACT_SKINS[skin] && !reactSkin) {
+    const wanted = skin;
+    const mount = await REACT_SKINS[wanted]();
+    if (skin !== wanted || reactSkin) return;
+    reactSkin = { name: wanted, app: mount($('tgui-root'), signsApi) };
+  }
+  notifySkins();
 }
 
 function renderSkinPicker() {
@@ -700,7 +713,7 @@ function renderSkinPicker() {
   }
   const themes = $('skin-theme');
   themes.replaceChildren();
-  themes.classList.toggle('hidden', skin === 'cozy');
+  themes.classList.toggle('hidden', DAY_ONLY.has(skin));
   for (const name of THEMES) {
     const key = `theme${name[0].toUpperCase()}${name.slice(1)}`;
     const option = button(t(key), () => { haptic('step'); applySkin(skin, name); }, 'skin-theme-option');
@@ -1226,8 +1239,9 @@ async function initialize() {
     $('open-bot').textContent = t('demo');
   }
   try {
-    webApp?.setHeaderColor?.('#fff6ea');
-    webApp?.setBackgroundColor?.('#fff6ea');
+    const page = getComputedStyle(document.documentElement).getPropertyValue('--cream').trim() || '#ffffff';
+    webApp?.setHeaderColor?.(page);
+    webApp?.setBackgroundColor?.(page);
   } catch { /* Older Telegram clients ignore custom chrome colours. */ }
   state.map = new maplibregl.Map({ container: 'map', style: '/map-style.json', center: [2.3522, 48.8566], zoom: 5.5, attributionControl: false });
   state.map.addControl(new maplibregl.AttributionControl({ compact: true }), 'bottom-right');
@@ -1254,6 +1268,11 @@ async function initialize() {
   // Draw the signs screen at once; the circle fills in when the contacts arrive.
   renderSignals();
   $('emoji-button').addEventListener('click', openEmojiPicker);
+  // The popout opens on mouse hover only: on a touch screen, hover sticks after a tap and kept its colour animation running behind the sheet.
+  const popout = $('emoji-button').closest('.popout');
+  $('emoji-button').addEventListener('pointerenter', event => { if (event.pointerType === 'mouse') popout.classList.add('is-open'); });
+  $('emoji-button').addEventListener('pointerleave', () => popout.classList.remove('is-open'));
+  buildEmojiGrid();
   $('emoji-mini').addEventListener('click', openEmojiPicker);
   $('emoji-default').addEventListener('click', () => { state.signalEmoji = null; renderSendState(); closeDialog('emoji-modal'); });
   for (const id of ['emoji-modal', 'story-modal']) {
