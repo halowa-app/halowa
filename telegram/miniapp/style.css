@@ -345,9 +345,6 @@ button.person-row:active { transform: scale(.98); }
   padding: calc(var(--safe-top) + 84px) 18px calc(var(--safe-bottom) + 110px);
 }
 #app.view-signals .sheet-grip, #app.view-contacts .handle { display: none; }
-/* Full screen signs: the stories start right under Telegram's own buttons. */
-#app.view-signals .topbar { display: none; }
-#app.view-signals .sheet { padding-top: calc(var(--safe-top) + 10px); }
 #app.view-contacts .sheet-grip { margin-bottom: 18px; touch-action: auto; }
 
 /* Signals */
@@ -375,19 +372,34 @@ button.person-row:active { transform: scale(.98); }
 
 /* Contacts */
 .identity-card {
-  display: flex; align-items: center; gap: 12px; padding: 18px; border-radius: var(--r-md);
+  display: grid; gap: 14px; padding: 18px; border-radius: var(--r-md);
   background: var(--lilac-soft); color: var(--lilac-ink);
 }
-.identity-card > div { display: grid; gap: 2px; flex: 1; min-width: 0; }
+.identity-card > div:first-child { display: grid; gap: 2px; min-width: 0; }
 .identity-card small { font-size: var(--text-sm); font-weight: 800; }
-.identity-card strong { font-size: 34px; font-weight: 900; letter-spacing: -.02em; line-height: 1.1; color: var(--ink); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.identity-card strong { margin: 2px 0; font-size: 30px; font-weight: 800; line-height: 1.15; color: var(--ink); overflow-wrap: anywhere; }
+.identity-actions { display: flex; gap: 8px; }
+.identity-actions .pill-button { flex: 1; }
+/* A Halo code reads like a plate: even-width figures, a little air between characters, never translated. */
+.halo-code { font-variant-numeric: tabular-nums slashed-zero; font-feature-settings: 'tnum', 'zero', 'ss02'; letter-spacing: .06em; white-space: nowrap; }
+.halo-code-input { text-transform: uppercase; letter-spacing: .05em; font-feature-settings: 'tnum', 'zero'; }
+.halo-code-input::placeholder { text-transform: none; letter-spacing: 0; }
+.scan-button { width: 52px; height: 52px; background: var(--paper); box-shadow: inset 0 0 0 2px var(--line); }
+.scan-button .icon { width: 22px; height: 22px; }
+#invite-help.error { color: var(--coral); font-weight: 700; }
+.qr-dialog { display: grid; justify-items: center; text-align: center; }
+.qr-dialog h2 { justify-self: start; text-align: start; }
+.qr-code { width: min(72vw, 260px); aspect-ratio: 1; padding: 10px; border-radius: var(--r-md); background: #fff; color: #10182b; box-shadow: var(--shadow-sm); }
+.qr-code svg { display: block; width: 100%; height: 100%; }
+.qr-dialog .halo-code { margin-top: 16px; font-size: 26px; font-weight: 800; color: var(--ink); }
+.qr-hint { max-width: 34ch; margin: 6px 0 18px; color: var(--ink-3); font-size: var(--text-sm); font-weight: 600; line-height: 1.4; }
 .identity-card span { font-size: var(--text-sm); line-height: 1.35; font-weight: 600; }
 
-.invite-form { display: grid; gap: 8px; margin: 26px 0; }
+.invite-form { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; margin: 26px 0; }
 .invite-form label { font-size: var(--text-lg); font-weight: 900; letter-spacing: -.02em; margin-inline-start: 4px; }
 .invite-form > div { display: flex; gap: 8px; }
 .invite-form input {
-  flex: 1; min-width: 0; height: 52px; padding: 0 18px; border: 2px solid var(--line); border-radius: var(--r-pill);
+  flex: 1; width: 0; min-width: 0; height: 52px; padding: 0 18px; border: 2px solid var(--line); border-radius: var(--r-pill);
   background: var(--paper); color: var(--ink); font-size: var(--text-md); font-weight: 700; caret-color: var(--mint-deep);
   transition: border-color .2s;
 }
@@ -990,298 +1002,30 @@ button.person-row:active { transform: scale(.98); }
 .story-item-emoji { font-size: 34px; }
 .story-item .icon { width: 18px; height: 18px; color: var(--lilac-ink); }
 
-/* ───────────── Demo styles: picker ───────────── */
-
-.skin-only { display: none; }
-.sign-card { display: contents; }
-.skin-button {
-  display: flex; align-items: center; gap: 6px; height: 32px; margin: 0 auto 10px; padding: 0 14px 0 11px; border: 0; border-radius: var(--r-pill);
-  background: var(--paper); color: var(--ink-2); font: inherit; font-size: 13px; font-weight: 700; box-shadow: var(--shadow-sm);
-}
-.skin-button.hidden { display: none; }
-.skin-button .icon { width: 16px; height: 16px; }
-
-.skin-list { display: grid; gap: 8px; }
-.skin-option {
-  display: flex; align-items: center; gap: 12px; width: 100%; min-height: 64px; padding: 10px 14px; border: 0; border-radius: var(--r-md);
-  background: var(--cream); text-align: start; color: var(--ink);
-}
-.skin-option[aria-checked='true'] { box-shadow: inset 0 0 0 2px var(--ink); }
-.skin-copy { flex: 1; display: grid; gap: 2px; }
-.skin-copy strong { font-size: var(--text-md); font-weight: 800; }
-.skin-copy small { font-size: var(--text-xs); color: var(--ink-3); font-weight: 600; line-height: 1.3; }
-.skin-swatch { flex: none; width: 36px; height: 36px; border-radius: 12px; }
-.skin-swatch-cozy { background: linear-gradient(135deg, var(--popout-face) 50%, var(--accent) 50%); }
-.skin-swatch-lampe { background: radial-gradient(circle, #f2a33a 0 26%, #fff 28% 60%, #f4f3f0 62%); box-shadow: inset 0 0 0 1px rgb(0 0 0 / .08); }
-.skin-swatch-liste { background: repeating-linear-gradient(#fff 0 8px, #ddd 8px 9px); box-shadow: inset 0 0 0 1px rgb(0 0 0 / .08); }
-.skin-swatch-tgui { background: linear-gradient(135deg, #2aabee, #229ed9); }
-.skin-tick { display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: var(--ink); color: var(--paper); opacity: 0; }
-.skin-tick .icon { width: 14px; height: 14px; }
-.skin-option[aria-checked='true'] .skin-tick { opacity: 1; }
-.skin-theme { display: flex; gap: 4px; margin-top: 14px; padding: 4px; border-radius: var(--r-pill); background: var(--cream); }
-.skin-theme-option { flex: 1; min-height: 40px; border: 0; border-radius: var(--r-pill); background: transparent; font-weight: 800; color: var(--ink-2); }
-.skin-theme-option[aria-checked='true'] { background: var(--paper); color: var(--ink); box-shadow: var(--shadow-sm); }
-
-/* ───────────── Demo styles: "Lamp" (Apple) ─────────────
-   World: a lamp left on so someone knows you got home. One accent, the lamp; everything else is ink on linen,
-   or light on night. System font, hierarchy from weight and opacity, translucent chrome, no decorative gradient. */
-
-#app.skin-apple {
-  --lamp: #f2a33a; --lamp-ink: #a85f00; --lamp-glow: rgb(242 163 58 / .22); --on-lamp: #1d1406;
-  --linen: #f4f3f0; --paper: #fff; --cream: var(--linen);
-  --ink: #1c1b19; --ink-2: rgb(28 27 25 / .62); --ink-3: rgb(28 27 25 / .44);
-  --fill: rgb(28 27 25 / .06); --hairline: rgb(28 27 25 / .1);
-  --lift: 0 0 0 .5px rgb(0 0 0 / .05), 0 1px 2px rgb(0 0 0 / .04), 0 10px 30px -12px rgb(60 40 10 / .16);
-  --mono-a: #b5bac4; --mono-b: #8e939d;
-  --glass-bg: rgb(255 255 255 / .72); --glass-edge: rgb(255 255 255 / .85);
-  --glass-shadow: inset 0 .5px 0 var(--glass-edge), 0 0 0 .5px var(--hairline), 0 8px 24px -10px rgb(0 0 0 / .18);
-  --focus: 0 0 0 2px var(--paper), 0 0 0 4px var(--lamp-ink);
-  font-family: -apple-system, 'SF Pro Text', system-ui, sans-serif; letter-spacing: -.01em; color: var(--ink);
-}
-#app.skin-apple.theme-night {
-  --lamp: #ffb547; --lamp-ink: #ffb547; --lamp-glow: rgb(255 181 71 / .2);
-  --linen: #000; --paper: #1c1c1e;
-  --ink: #f5f5f7; --ink-2: rgb(235 235 245 / .6); --ink-3: rgb(235 235 245 / .4);
-  --fill: rgb(120 120 128 / .24); --hairline: rgb(84 84 88 / .6);
-  --lift: 0 0 0 .5px rgb(255 255 255 / .06);
-  --mono-a: #6e727b; --mono-b: #4d5058;
-  --glass-bg: rgb(37 37 40 / .72); --glass-edge: rgb(255 255 255 / .1);
-  color-scheme: dark;
-}
-#app.skin-apple.view-signals { background: var(--linen); }
-#app.skin-apple .skin-button { background: var(--fill); color: var(--ink-2); box-shadow: none; font-weight: 600; }
-#app.skin-apple #signals-panel .avatar, #app.skin-apple .signal-modal .avatar {
-  background: linear-gradient(180deg, var(--mono-a), var(--mono-b)); color: #fff; font-weight: 600;
-}
-
-/* Stories: monograms, an amber dot beside an unread name (the ring is kept for "chosen"). */
-#app.skin-apple .stories { gap: 16px; }
-#app.skin-apple .story-button { width: 60px; }
-#app.skin-apple .story-ring, #app.skin-apple .story-button.unread .story-ring { width: 58px; height: 58px; padding: 0; box-shadow: none; }
-#app.skin-apple .story-ring .avatar { width: 58px; height: 58px; font-size: 22px; }
-#app.skin-apple .story-invite .story-ring { border: 0; background: var(--fill); color: var(--ink-2); }
-#app.skin-apple .story-emoji { background: var(--paper); box-shadow: 0 0 0 .5px var(--hairline), 0 2px 6px rgb(0 0 0 / .12); }
-#app.skin-apple .story-name { font-size: 12px; font-weight: 400; color: var(--ink-2); display: flex; align-items: center; justify-content: center; gap: 4px; }
-#app.skin-apple .story-button.unread .story-name { color: var(--ink); font-weight: 600; }
-#app.skin-apple .story-button.unread .story-name::before { content: ''; flex: none; width: 7px; height: 7px; border-radius: 50%; background: var(--lamp); }
-
-/* The sign card: people around the emoji, the phrase under them. */
-#app.skin-lampe .sign-card { display: flex; flex-direction: column; margin: 16px -2px 0; padding: 6px 0 20px; border-radius: 32px; background: var(--paper); box-shadow: var(--lift); }
-#app.skin-lampe .orbit { order: 1; --orbit: clamp(212px, 27dvh, 248px); margin: 0 auto; }
-#app.skin-lampe .orbit-head { order: 2; margin-top: 2px; padding: 0 16px; }
-#app.skin-lampe .orbit-head h2 { font-size: 24px; font-weight: 700; letter-spacing: -.025em; }
-#app.skin-lampe .orbit-for { display: block; margin-top: 3px; font-size: 15px; color: var(--ink-2); }
-#app.skin-apple .orbit::before { inset: 4%; border: .5px solid var(--hairline); }
-#app.skin-apple .orbit::after { inset: 25%; background: none; border: .5px solid var(--hairline); }
-#app.skin-apple .orbit-person .avatar { opacity: 1; box-shadow: 0 0 0 2px var(--paper); }
-#app.skin-apple .orbit-person[aria-pressed='true'] .avatar { box-shadow: 0 0 0 2px var(--paper), 0 0 0 4px var(--lamp); }
-#app.skin-apple .orbit-check { width: 20px; height: 20px; background: var(--lamp); color: var(--on-lamp); box-shadow: 0 0 0 2.5px var(--paper); }
-#app.skin-apple .orbit-check .icon { width: 12px; height: 12px; }
-#app.skin-apple .orbit-name { background: none; box-shadow: none; padding: 0; font-weight: 400; color: var(--ink-2); }
-#app.skin-apple .orbit-person[aria-pressed='true'] .orbit-name { color: var(--ink); font-weight: 600; }
-#app.skin-apple .orbit-invite { border: 0; background: var(--fill); }
-
-/* The centre: the emoji on a paper disc with the lamp's glow behind it. The popout drawers are left out. */
-#app.skin-apple .popout-drawer, #app.skin-apple .popout-corner { display: none; }
-#app.skin-apple .orbit-center::before { content: ''; position: absolute; inset: -24px; border-radius: 50%; background: radial-gradient(circle, var(--lamp-glow) 0, transparent 70%); pointer-events: none; }
-#app.skin-apple .popout-btn {
-  min-width: 96px; min-height: 96px; width: 96px; height: 96px; padding: 0; border-radius: 50%; background: var(--paper);
-  box-shadow: 0 0 0 .5px var(--hairline), 0 1px 2px rgb(0 0 0 / .05), 0 10px 30px -12px rgb(60 40 10 / .25);
-  transform: none !important; filter: none !important; -webkit-filter: none !important; transition: transform .1s ease-out;
-}
-#app.skin-apple .popout-btn:active { transform: scale(.97) !important; }
-#app.skin-apple .popout-text { font-size: 50px; transform: none !important; filter: none !important; -webkit-filter: none !important; }
-
-/* Phrases, encryption, note */
-#app.skin-apple .sign-chip { min-height: 40px; padding: 0 14px 0 11px; background: var(--fill); box-shadow: none; color: var(--ink); font-size: 15px; font-weight: 500; }
-#app.skin-apple .sign-chip .emoji { font-size: 17px; }
-#app.skin-apple .sign-chip[aria-pressed='true'] { background: var(--ink); color: var(--linen); box-shadow: none; }
-#app.skin-apple .sign-chip:active { transform: scale(.97); }
-#app.skin-apple #signals-panel .signal-note { font-size: 13px; color: var(--ink-2); text-align: center; font-weight: 400; }
-#app.skin-lampe .seal-toggle { background: none; font-size: 13px; font-weight: 400; color: var(--ink-2); padding: 0 4px 0 8px; }
-#app.skin-lampe .seal-toggle:has(input:checked) { background: none; color: var(--ink); }
-#app.skin-apple .seal-toggle .icon { color: var(--ink-2); width: 15px; height: 15px; }
-#app.skin-apple .seal-toggle .switch { background: var(--fill); box-shadow: none; }
-#app.skin-apple .seal-toggle:has(input:checked) .switch { background: var(--lamp); }
-#app.skin-apple .footnote { color: var(--ink-3); font-weight: 400; }
-
-/* Slide to send, after the iPhone lock screen. */
-#app.skin-apple .send-rail { --thumb: 56px; height: 64px; background: var(--fill); box-shadow: none; }
-#app.skin-apple .rail-fill { background: var(--lamp-glow); }
-#app.skin-apple .rail-thumb { background: var(--paper); color: var(--ink); box-shadow: 0 1px 3px rgb(0 0 0 / .12), 0 6px 16px -6px rgb(0 0 0 / .3); }
-#app.skin-apple .send-rail:not(.ready) .rail-thumb { background: var(--paper); color: var(--ink-3); box-shadow: 0 1px 3px rgb(0 0 0 / .08); }
-#app.skin-apple .rail-label {
-  font-size: 17px; font-weight: 500; letter-spacing: -.01em; color: transparent;
-  background: linear-gradient(90deg, var(--ink-3) 0%, var(--ink-3) 30%, var(--ink) 48%, var(--ink-3) 66%, var(--ink-3) 100%) 0 0 / 200% 100%;
-  -webkit-background-clip: text; background-clip: text; animation: apple-shimmer 2.6s linear infinite;
-}
-#app.skin-apple .send-rail:not(.ready) .rail-label { animation: none; background: none; color: var(--ink-3); }
-@keyframes apple-shimmer { from { background-position: 100% 0; } to { background-position: -100% 0; } }
-@media (prefers-reduced-motion: reduce) { #app.skin-apple .rail-label { animation: none; } }
-
-/* Tab bar: floating glass, icon over label, the current tab in the lamp's colour. */
-#app.skin-apple .tabs { background: var(--glass-bg); box-shadow: var(--glass-shadow); padding: 4px; }
-#app.skin-apple .tab { flex-direction: column; gap: 2px; min-height: 54px; font-size: 11px; font-weight: 600; color: var(--ink); }
-#app.skin-apple .tab .icon { width: 24px; height: 24px; }
-#app.skin-apple .tab.active { background: var(--fill); color: var(--lamp-ink); box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
-
-/* Hold and sent: dim to focus; a paper ball with an amber ring; a paper disc glowing like a lamp. */
-#app.skin-apple .send-veil { background: rgb(0 0 0 / .16); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
-#app.skin-apple.theme-night .send-veil { background: rgb(0 0 0 / .5); }
-#app.skin-apple .send-ball { background: var(--paper); color: var(--lamp); box-shadow: 0 10px 30px -8px rgb(0 0 0 / .35); }
-#app.skin-apple .send-ball.holding { background: conic-gradient(var(--lamp) var(--p), var(--fill) 0); }
-#app.skin-apple .ball-core { background: var(--paper); color: var(--lamp); }
-#app.skin-apple .ball-wave { box-shadow: 0 0 0 1px var(--lamp-glow), 0 0 50px 14px var(--lamp-glow); }
-#app.skin-apple .send-ball.grown { background: var(--paper); box-shadow: 0 0 0 .5px var(--hairline), 0 30px 80px -24px rgb(60 40 10 / .4), 0 0 90px 10px var(--lamp-glow); }
-#app.skin-apple .send-ball.grown .ball-emoji { filter: drop-shadow(0 8px 12px rgb(0 0 0 / .18)); }
-#app.skin-apple .send-ball.grown .ball-text { color: var(--ink); font-size: 20px; font-weight: 700; letter-spacing: -.02em; text-shadow: none; }
-#app.skin-apple .send-ball.grown.failed { background: var(--paper); }
-#app.skin-apple .send-ball.grown.failed .ball-text { color: var(--coral); }
-
-/* Sheets */
-#app.skin-apple .signal-dialog { background: var(--paper); color: var(--ink); }
-#app.skin-apple .signal-dialog h2 { font-weight: 700; letter-spacing: -.025em; }
-#app.skin-apple .emoji-choice { background: var(--fill); }
-#app.skin-apple .emoji-choice[aria-pressed='true'] { box-shadow: inset 0 0 0 2px var(--lamp); }
-#app.skin-apple .story-item { background: var(--fill); }
-#app.skin-apple .skin-option, #app.skin-apple .skin-theme { background: var(--fill); }
-#app.skin-apple .skin-theme-option[aria-checked='true'] { background: var(--paper); color: var(--ink); }
-#app.skin-apple .icon-button { background: var(--fill); color: var(--ink); box-shadow: none; }
-
-/* ───────────── Demo styles: "Lamp · list" ───────────── */
-
-#app.skin-liste .skin-title { display: block; margin: 4px 2px 0; font-size: 34px; font-weight: 700; letter-spacing: -.025em; line-height: 41px; }
-#app.skin-liste .stories, #app.skin-liste .orbit-head, #app.skin-liste .orbit-center { display: none; }
-#app.skin-liste .sign-notice {
-  display: flex; align-items: center; gap: 12px; width: 100%; min-height: 64px; margin-top: 12px; padding: 10px 14px; border: 0; border-radius: 22px;
-  background: var(--paper); box-shadow: var(--lift); color: var(--ink); text-align: start;
-}
-#app.skin-liste .sign-notice.hidden { display: none; }
-#app.skin-liste .sign-notice .avatar { width: 40px; height: 40px; font-size: 16px; }
-#app.skin-liste .notice-copy { flex: 1; min-width: 0; display: grid; }
-#app.skin-liste .notice-copy strong { font-size: 15px; font-weight: 600; }
-#app.skin-liste .notice-line { font-size: 14px; color: var(--ink-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-#app.skin-liste .sign-notice time { align-self: flex-start; margin-top: 2px; font-size: 13px; color: var(--ink-3); }
-#app.skin-liste .sign-notice.unread time::after { content: ''; display: inline-block; width: 8px; height: 8px; margin-inline-start: 6px; border-radius: 50%; background: var(--lamp); vertical-align: 1px; }
-#app.skin-liste .list-label { display: flex; align-items: center; justify-content: space-between; margin: 20px 16px 8px; font-size: 13px; color: var(--ink-2); text-transform: uppercase; letter-spacing: .02em; }
-#app.skin-liste .emoji-mini {
-  display: flex; align-items: center; gap: 6px; height: 30px; padding: 0 10px; border: 0; border-radius: 15px; background: var(--fill);
-  font-size: 18px; text-transform: none; color: var(--ink);
-}
-#app.skin-liste .orbit { width: auto; aspect-ratio: auto; margin: 0 -18px; --av: 54px; }
-#app.skin-liste .orbit::before, #app.skin-liste .orbit::after { display: none; }
-#app.skin-liste .orbit-people { display: flex; gap: 18px; overflow-x: auto; scrollbar-width: none; padding: 4px 20px 4px; }
-#app.skin-liste .orbit-people::-webkit-scrollbar { display: none; }
-#app.skin-liste .orbit-person { position: relative; left: auto; top: auto; flex: none; width: 56px; height: auto; margin: 0; padding: 0; transform: none; display: flex; flex-direction: column; align-items: center; gap: 6px; border-radius: 0; }
-#app.skin-liste .orbit-person .avatar { width: 54px; height: 54px; font-size: 21px; flex: none; }
-#app.skin-liste .orbit-person .orbit-check { top: 36px; bottom: auto; inset-inline-end: -1px; }
-#app.skin-liste .orbit-name { position: static; transform: none; max-width: 64px; font-size: 12px; }
-#app.skin-liste .sign-chips { flex-direction: column; gap: 0; margin: 0; padding: 0; overflow: hidden; border-radius: 26px; background: var(--paper); box-shadow: var(--lift); }
-#app.skin-liste .sign-chip { position: relative; width: 100%; min-height: 46px; gap: 12px; padding: 0 16px; border-radius: 0; background: none; color: var(--ink); font-size: 17px; font-weight: 400; justify-content: flex-start; }
-#app.skin-liste .sign-chip .emoji { width: 26px; font-size: 21px; text-align: center; }
-#app.skin-liste .sign-chip + .sign-chip::before { content: ''; position: absolute; top: 0; inset-inline-start: 54px; inset-inline-end: 0; border-top: .5px solid var(--hairline); }
-#app.skin-liste .sign-chip[aria-pressed='true'] { background: none; color: var(--ink); font-weight: 600; }
-#app.skin-liste .sign-chip[aria-pressed='true']::after {
-  content: ''; margin-inline-start: auto; width: 18px; height: 18px; background: var(--lamp-ink);
-  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E") center / contain no-repeat;
-  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E") center / contain no-repeat;
-}
-#app.skin-liste .sign-chip:active { transform: none; background: var(--fill); }
-#app.skin-liste .seal-toggle { width: 100%; min-height: 48px; margin: 14px 0 0; padding: 0 12px 0 16px; gap: 12px; border-radius: 26px; background: var(--paper); box-shadow: var(--lift); font-size: 17px; font-weight: 400; color: var(--ink); }
-#app.skin-liste .seal-toggle:has(input:checked) { background: var(--paper); color: var(--ink); }
-#app.skin-liste .seal-toggle .icon { width: 19px; height: 19px; }
-#app.skin-liste .seal-toggle .switch { margin-inline-start: auto; width: 51px; height: 31px; }
-#app.skin-liste .seal-toggle .switch::after { width: 27px; height: 27px; }
-#app.skin-liste .seal-toggle:has(input:checked) .switch::after { transform: translateX(20px); }
-[dir='rtl'] #app.skin-liste .seal-toggle:has(input:checked) .switch::after { transform: translateX(-20px); }
-#app.skin-liste #signals-panel .signal-note { margin-top: 10px; }
-
-/* ───────────── Demo styles: TelegramUI ───────────── */
-#app.skin-tgui #signals-panel > :not(#tgui-root) { display: none !important; }
-#app.skin-tgui.view-signals .sheet { padding: 0; width: 100%; }
-#app.skin-tgui.view-signals { background: #efeff4; }
-#app.skin-tgui.theme-night.view-signals { background: #0f0f0f; }
-.tgui-root { min-height: 100%; }
-#app.tgui-modal-open .xp-dock, #app.tgui-modal-open .tabs { opacity: 0; pointer-events: none; transition: opacity .2s ease; }
-
-/* ───────────── Demo styles: "Sky · express" ─────────────
-   Halo's own look with TelegramUI pieces; the sheet scrolls, the hold button stays docked above the tabs. */
-#app.skin-express #signals-panel > :not(#tgui-root):not(#skin-button) { display: none !important; }
-#app.skin-express.view-signals .sheet { padding-bottom: 0; }
-.xp { min-height: 100%; font-family: var(--font); }
-.xp-page { padding: 0 0 calc(var(--safe-bottom) + 190px); }
-.xp-banner { margin: 2px 0 6px; border-radius: var(--r-md); box-shadow: var(--shadow-sm); cursor: pointer; }
-.xp-inline { display: inline-flex; align-items: center; gap: 6px; }
-.xp-emoji { display: block; object-fit: contain; flex: none; }
-.xp-step { display: flex; align-items: center; gap: 10px; margin: 16px 2px 10px; font-size: var(--text-lg); font-weight: 900; letter-spacing: -.01em; color: var(--ink); }
-.xp-step span { display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: var(--accent-soft); color: var(--accent); font-size: 14px; font-weight: 900; }
-.xp-chips { display: flex; flex-wrap: wrap; gap: 8px; }
-.xp-chip { min-height: 44px; padding-inline: 8px 14px; border-radius: var(--r-pill) !important; font-family: var(--font); font-weight: 800; font-size: 15px; color: var(--ink); background: var(--paper); cursor: pointer; }
-.xp-chip:first-child:not(:has(.avatar)) { padding-inline: 16px; }
-.xp-chip.on { background: var(--accent) !important; color: #fff !important; box-shadow: 0 6px 14px -8px rgb(var(--accent-rgb) / .8); }
-.xp-chip.on .avatar { box-shadow: 0 0 0 2px #fff; }
-.xp-chip .avatar { margin-inline-end: 2px; }
-.xp-empty { margin: 0; color: var(--ink-3); font-weight: 700; }
-.xp-tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-.xp-tile {
-  display: flex; align-items: center; gap: 10px; min-height: 64px; padding: 10px 12px;
-  border: 0; border-radius: var(--r-md); background: var(--paper); box-shadow: var(--shadow-sm); text-align: start; color: var(--ink);
-  font: inherit; font-size: 15px; font-weight: 800; line-height: 1.25; cursor: pointer; transition: transform var(--press) var(--ease-out), box-shadow .2s;
-}
-.xp-tile:active { transform: scale(.97); }
-.xp-tile.on { box-shadow: inset 0 0 0 2.5px var(--accent), 0 10px 24px -14px rgb(var(--accent-rgb) / .7); background: var(--accent-soft); }
-.xp-tile:focus-visible, .xp-hold:focus-visible { outline: none; box-shadow: var(--focus); }
-.xp-tools { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
-.xp-tools > * { min-height: 40px; font-family: var(--font); font-weight: 800; cursor: pointer; }
-.xp-note { margin: 14px 2px 0; font-size: var(--text-xs); color: var(--ink-3); font-weight: 700; }
-.xp-dock {
-  position: fixed; z-index: calc(var(--z-nav) - 1); left: 50%; transform: translateX(-50%); bottom: calc(var(--safe-bottom) + 86px);
-  width: min(calc(100% - 24px), 496px); padding: 10px; border-radius: 30px;
-  background: var(--glass-bg); box-shadow: var(--glass-shadow); -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur);
-}
-.xp-summary { margin: 0 6px 8px; font-size: var(--text-sm); font-weight: 800; color: var(--ink-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-align: center; }
-.xp-hold {
-  --fill: 0; position: relative; display: grid; place-items: center; width: 100%; height: 58px; overflow: hidden; border: 0; border-radius: var(--r-pill);
-  background: var(--accent-track); color: var(--ink-3); font: inherit; font-size: var(--text-md); font-weight: 900; cursor: pointer;
-  touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent;
-}
-.xp-hold.ready { background: var(--accent); color: #fff; box-shadow: 0 10px 24px -12px rgb(var(--accent-rgb) / .9); }
-.xp-hold-fill { position: absolute; inset: 0; background: rgb(255 255 255 / .28); transform-origin: left center; transform: scaleX(var(--fill)); }
-[dir='rtl'] .xp-hold-fill { transform-origin: right center; }
-.xp-hold-label { position: relative; display: inline-flex; align-items: center; gap: 8px; }
-.xp-hold.holding .xp-heart { animation: xp-beat .55s ease-in-out infinite; }
-@keyframes xp-beat { 0%, 100% { transform: scale(1); } 30% { transform: scale(1.25); } }
-@media (prefers-reduced-motion: reduce) { .xp-hold.holding .xp-heart { animation: none; } }
-.xp-snackbar { z-index: var(--z-modal); bottom: calc(var(--safe-bottom) + 170px) !important; font-family: var(--font); }
-.xp-emoji-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; padding: 8px 20px calc(var(--safe-bottom) + 24px); justify-items: center; }
-.xp-sheet-list { padding-bottom: calc(var(--safe-bottom) + 20px); }
-.skin-swatch-express { background: linear-gradient(135deg, var(--accent) 50%, var(--accent-soft) 50%); }
-
 /* ───────────── Cozy: the signs screen fits one screen ─────────────
    No scrolling: the circle takes the height the other blocks leave, and the emoji button and avatars follow its size. */
-#app.skin-cozy.view-signals .sheet { overflow: hidden; display: flex; flex-direction: column; padding-bottom: calc(var(--safe-bottom) + 88px); }
-#app.skin-cozy.view-signals #signals-panel { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; }
-#app.skin-cozy #signals-panel > * { flex: none; }
-#app.skin-cozy #signals-panel .footnote, #app.skin-cozy #rail-hint:empty { display: none; }
-#app.skin-cozy #signals-panel .signal-note { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; min-height: 0; font-size: var(--text-sm); line-height: 1.35; }
+#app.view-signals .sheet { overflow: hidden; display: flex; flex-direction: column; padding-bottom: calc(var(--safe-bottom) + 88px); }
+#app.view-signals #signals-panel { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; }
+#app #signals-panel > * { flex: none; }
+#app #signals-panel .footnote, #app #rail-hint:empty { display: none; }
+#app #signals-panel .signal-note { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; min-height: 0; font-size: var(--text-sm); line-height: 1.35; }
 @supports (container-type: size) {
-  #app.skin-cozy #signals-panel > .sign-card { display: flex; flex-direction: column; flex: 1 1 0; min-height: 0; container-type: size; }
-  #app.skin-cozy .orbit { --orbit: max(150px, min(300px, 100cqw, calc(100cqh - 46px))); }
+  #app #signals-panel > .sign-card { display: flex; flex-direction: column; flex: 1 1 0; min-height: 0; container-type: size; }
+  #app .orbit { --orbit: max(150px, min(300px, 100cqw, calc(100cqh - 46px))); }
 }
 /* Short screens (iPhone SE, small Android phones): tighter stories and spacing. */
 @media (max-height: 760px) {
-  #app.skin-cozy.view-signals .sheet { padding-top: calc(var(--safe-top) + 4px); }
-  #app.skin-cozy .stories { padding-top: 0; }
-  #app.skin-cozy .story-button { width: 54px; }
-  #app.skin-cozy .story-ring { width: 50px; height: 50px; }
-  #app.skin-cozy .story-ring .avatar { width: 44px; height: 44px; font-size: 18px; }
-  #app.skin-cozy .story-name { font-size: 11px; }
-  #app.skin-cozy .orbit-head { margin-top: 4px; }
-  #app.skin-cozy .orbit-head h2 { font-size: var(--text-lg); }
-  #app.skin-cozy .sign-chips { margin-top: 4px; }
-  #app.skin-cozy #signals-panel .signal-note { -webkit-line-clamp: 1; font-size: var(--text-xs); }
-  #app.skin-cozy .send-rail { height: 54px; --thumb: 46px; margin-top: 6px; }
-  #app.skin-cozy .skin-button { margin-bottom: 4px; height: 28px; }
+  #app.view-signals .sheet { padding-top: calc(var(--safe-top) + 4px); }
+  #app .stories { padding-top: 0; }
+  #app .story-button { width: 54px; }
+  #app .story-ring { width: 50px; height: 50px; }
+  #app .story-ring .avatar { width: 44px; height: 44px; font-size: 18px; }
+  #app .story-name { font-size: 11px; }
+  #app .orbit-head { margin-top: 4px; }
+  #app .orbit-head h2 { font-size: var(--text-lg); }
+  #app .sign-chips { margin-top: 4px; }
+  #app #signals-panel .signal-note { -webkit-line-clamp: 1; font-size: var(--text-xs); }
+  #app .send-rail { height: 54px; --thumb: 46px; margin-top: 6px; }
 }
 
 /* ───────────── Map: the circle as story bubbles above the tabs ─────────────
@@ -1307,32 +1051,24 @@ button.person-row:active { transform: scale(.98); }
 .map-toast.error { background: var(--coral); }
 .tab-dot { top: -3px; inset-inline-start: auto; inset-inline-end: -5px; min-width: 10px; width: 10px; height: 10px; padding: 0; background: var(--accent); }
 
-/* ───────────── Cozy: the signs screen in the style of the map's "Your circle" card ─────────────
-   One white card from under Telegram's buttons to the bottom, a left-aligned title with its line under it,
-   and the same glass-edged rows; the stories now live on the map. */
-#app.skin-cozy.view-signals { background: var(--cream); }
-#app.skin-cozy.view-signals .sheet {
-  height: calc(100dvh - var(--safe-top) - 8px); margin-top: calc(var(--safe-top) + 8px);
-  padding: 18px 16px calc(var(--safe-bottom) + 88px); border-radius: var(--r-lg) var(--r-lg) 0 0;
-  background: var(--paper); box-shadow: var(--shadow-lg);
-}
-#app.skin-cozy #stories, #app.skin-cozy .orbit::after { display: none; }
-#app.skin-cozy .orbit-head { margin: 0 56px 0 2px; text-align: start; }
-#app.skin-cozy .orbit-head h2 { font-size: var(--text-2xl); font-weight: 900; letter-spacing: -.03em; line-height: 1.1; }
-#app.skin-cozy .orbit-for { display: block; min-height: 20px; margin-top: 2px; color: var(--ink-3); font-size: var(--text-sm); font-weight: 600; }
-#app.skin-cozy .skin-button { position: absolute; z-index: 2; top: 14px; inset-inline-end: 14px; width: 44px; height: 44px; margin: 0; padding: 0; justify-content: center; border-radius: 50%; background: var(--cream-deep); box-shadow: none; color: var(--ink); }
-#app.skin-cozy .skin-button .icon { width: 20px; height: 20px; }
-#app.skin-cozy #skin-name { display: none; }
-#app.skin-cozy .sign-chip, #app.skin-cozy .seal-toggle { background: var(--paper); box-shadow: inset 0 0 0 1px var(--glass-edge), 0 0 0 1px var(--glass-ring), var(--glass-drop); }
-#app.skin-cozy .sign-chip[aria-pressed='true'] { background: var(--glass-ink); color: #fff; box-shadow: var(--glass-ink-shadow); }
-#app.skin-cozy .seal-toggle:has(input:checked) { background: var(--accent-soft); }
-#app.skin-cozy .orbit::before { inset: 2%; border-color: var(--line); }
+/* ───────────── Signs: header and rows in the style of the circle list ─────────────
+   The Halo logo bar stays at the top; under it a left-aligned title with its line, then the circle and the glass-edged rows.
+   The stories live on the map. */
+#app.view-signals .sheet { padding-top: calc(var(--safe-top) + 78px); }
+#app #stories, #app .orbit::after { display: none; }
+#app .orbit-head { margin: 0 2px; text-align: start; }
+#app .orbit-head h2 { font-size: var(--text-2xl); font-weight: 900; letter-spacing: -.03em; line-height: 1.1; }
+#app .orbit-for { display: block; min-height: 20px; margin-top: 2px; color: var(--ink-3); font-size: var(--text-sm); font-weight: 600; }
+#app .sign-chip, #app .seal-toggle { background: var(--paper); box-shadow: inset 0 0 0 1px var(--glass-edge), 0 0 0 1px var(--glass-ring), var(--glass-drop); }
+#app .sign-chip[aria-pressed='true'] { background: var(--glass-ink); color: #fff; box-shadow: var(--glass-ink-shadow); }
+#app .seal-toggle:has(input:checked) { background: var(--accent-soft); }
+#app .orbit::before { inset: 2%; border-color: var(--line-strong); }
 @supports (container-type: size) {
-  #app.skin-cozy .orbit { --orbit: max(150px, min(310px, 100cqw, calc(100cqh - 66px))); }
+  #app .orbit { --orbit: max(150px, min(310px, 100cqw, calc(100cqh - 66px))); }
 }
 @media (max-height: 760px) {
-  #app.skin-cozy.view-signals .sheet { margin-top: calc(var(--safe-top) + 4px); height: calc(100dvh - var(--safe-top) - 4px); padding-top: 14px; }
-  #app.skin-cozy .orbit-head h2 { font-size: var(--text-xl); }
+  #app.view-signals .sheet { padding-top: calc(var(--safe-top) + 70px); }
+  #app .orbit-head h2 { font-size: var(--text-xl); }
 }
 .map-stories .story-button { width: 66px; }
 .map-stories .story-name { font-size: 11px; letter-spacing: -.01em; }

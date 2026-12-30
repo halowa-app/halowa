@@ -7,6 +7,8 @@ import { demoCall, demoInbox, demoMode } from './demo.js';
 import { currentLanguage, loadLanguage, t, translateDocument } from './i18n.js';
 import { receiveLocations, receiveSigns, registerDevice, sealLocation, sealSign } from './secure.js';
 import { KIND_EMOJI, SIGN_EMOJI, SIGNAL_KINDS, emojiFile } from './signs.js';
+import { haloCode, inviteLink, parseHaloCode } from './haloId.js';
+import qrcode from 'qrcode-generator';
 
 maplibregl.setWorkerUrl(mapWorkerUrl);
 
@@ -37,12 +39,14 @@ const ICONS = {
   map: '<path d="M14.1 5.55a2 2 0 0 0 1.8 0l3.65-1.83A1 1 0 0 1 21 4.62v12.76a1 1 0 0 1-.55.9l-4.56 2.27a2 2 0 0 1-1.78 0l-4.22-2.1a2 2 0 0 0-1.78 0l-3.66 1.83A1 1 0 0 1 3 19.38V6.62a1 1 0 0 1 .55-.9L8.1 3.45a2 2 0 0 1 1.8 0z"/><path d="M15 5.76v15"/><path d="M9 3.24v15"/>',
   users: '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>',
   send: '<path d="M14.54 21.69a.5.5 0 0 0 .94-.03l6.5-19a.5.5 0 0 0-.64-.63l-19 6.5a.5.5 0 0 0-.02.93l7.93 3.18a2 2 0 0 1 1.11 1.11z"/><path d="m21.85 2.15-10.94 10.94"/>',
+  qr: '<rect width="5" height="5" x="3" y="3" rx="1"/><rect width="5" height="5" x="16" y="3" rx="1"/><rect width="5" height="5" x="3" y="16" rx="1"/><path d="M21 16h-3a2 2 0 0 0-2 2v3"/><path d="M21 21v.01"/><path d="M12 7v3a2 2 0 0 1-2 2H7"/><path d="M3 12h.01"/><path d="M12 3h.01"/><path d="M12 16v.01"/><path d="M16 12h1"/><path d="M21 12v.01"/><path d="M12 21v-1"/>',
+  scan: '<path d="M3 7V5a2 2 0 0 1 2-2h2"/><path d="M17 3h2a2 2 0 0 1 2 2v2"/><path d="M21 17v2a2 2 0 0 1-2 2h-2"/><path d="M7 21H5a2 2 0 0 1-2-2v-2"/><path d="M7 12h10"/>',
+  share: '<path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><path d="m16 6-4-4-4 4"/><path d="M12 2v13"/>',
   copy: '<rect width="13" height="13" x="8" y="8" rx="3"/><path d="M4 16c-1.1 0-2-.9-2-2V5c0-1.66 1.34-3 3-3h9c1.1 0 2 .9 2 2"/>',
   userPlus: '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M19 8v6"/><path d="M22 11h-6"/>',
   eye: '<path d="M2.06 12.35a1 1 0 0 1 0-.7 10.75 10.75 0 0 1 19.88 0 1 1 0 0 1 0 .7 10.75 10.75 0 0 1-19.88 0"/><circle cx="12" cy="12" r="3"/>',
   eyeOff: '<path d="M10.73 5.08A10.43 10.43 0 0 1 12 5c4.65 0 8.6 2.97 9.94 6.65a1 1 0 0 1 0 .7 10.75 10.75 0 0 1-1.44 2.49"/><path d="M14.08 14.16a3 3 0 0 1-4.24-4.24"/><path d="M17.48 17.5a10.75 10.75 0 0 1-15.42-5.15 1 1 0 0 1 0-.7 10.75 10.75 0 0 1 4.45-5.14"/><path d="m2 2 20 20"/>',
   chevron: '<path d="m9 18 6-6-6-6"/>',
-  palette: '<path d="M12 22a10 10 0 1 1 10-10c0 2.2-1.8 3.5-4 3.5h-1.6a1.9 1.9 0 0 0-1.3 3.3c.5.5.6 1.4.1 2a2 2 0 0 1-1.6.7z"/><circle cx="7.5" cy="11" r="1.2"/><circle cx="10.5" cy="6.8" r="1.2"/><circle cx="15.5" cy="7.5" r="1.2"/>',
 };
 
 function iconSvg(name) {
@@ -254,8 +258,75 @@ async function mutate(name, input) {
 
 const contactOrder = { incoming: 0, approved: 1, outgoing: 2 };
 
+// ───────────── Halo codes: QR, scanner, invite links ─────────────
+
+// The QR code as one SVG path, dark modules on white, with the 4-module quiet zone scanners need.
+function qrSvg(text) {
+  const qr = qrcode(0, 'M');
+  qr.addData(text);
+  qr.make();
+  const count = qr.getModuleCount();
+  const size = count + 8;
+  let path = '';
+  for (let row = 0; row < count; row += 1) {
+    for (let col = 0; col < count; col += 1) if (qr.isDark(row, col)) path += `M${col + 4} ${row + 4}h1v1h-1z`;
+  }
+  return `<svg viewBox="0 0 ${size} ${size}" shape-rendering="crispEdges" aria-hidden="true"><rect width="${size}" height="${size}" fill="#fff"/><path d="${path}" fill="currentColor"/></svg>`;
+}
+
+function openQr() {
+  if (!state.self?.id) return;
+  $('qr-code').innerHTML = qrSvg(inviteLink(state.self.id));
+  $('qr-text').textContent = haloCode(state.self.id);
+  haptic('step');
+  openDialog('qr-modal');
+}
+
+// Telegram's share sheet, where the person picks the chat themselves.
+function shareInviteLink() {
+  const link = inviteLink(state.self.id);
+  const url = `https://t.me/share/url?url=${encodeURIComponent(link)}&text=${encodeURIComponent(t('shareText'))}`;
+  if (webApp?.openTelegramLink) webApp.openTelegramLink(url);
+  else navigator.clipboard?.writeText(link).then(() => setStatus(t('linkCopied')), () => setStatus(t('copyFailed'), true));
+}
+
+function setInviteHelp(error = '') {
+  const help = $('invite-help');
+  help.textContent = error || t('inviteHint');
+  help.classList.toggle('error', Boolean(error));
+  $('invite-id').setAttribute('aria-invalid', String(Boolean(error)));
+}
+
+// A code read by the scanner, from a link, or from the bot: shown in the field for the person to confirm.
+function fillInviteCode(id) {
+  showTab('contacts');
+  $('invite-id').value = haloCode(id);
+  setInviteHelp();
+  setStatus(t('codeReceived'));
+  haptic('success');
+}
+
+// Telegram's own QR scanner (Bot API 6.4+). It reads Halo QR codes and typed-out links alike.
+function scanCode() {
+  if (!webApp?.showScanQrPopup || !webApp.isVersionAtLeast?.('6.4')) { setStatus(t('scanUnavailable'), true); return; }
+  webApp.showScanQrPopup({ text: t('scanHint') }, text => {
+    const id = parseHaloCode(text);
+    if (!id) { haptic('error'); return false; }
+    if (id === state.self?.id) { setInviteHelp(t('ownCode')); haptic('error'); return true; }
+    fillInviteCode(id);
+    return true;
+  });
+}
+
+// ?add=<code> from the bot's button (a scanned QR code opened with the phone camera), or t.me/…?startapp=add-<code>.
+function receiveInviteCode() {
+  const text = new URLSearchParams(window.location.search).get('add') || webApp?.initDataUnsafe?.start_param || '';
+  const id = text && parseHaloCode(text.startsWith('add-') ? text.slice(4) : text);
+  if (id && id !== state.self?.id) fillInviteCode(id);
+}
+
 function renderContacts() {
-  $('my-id').textContent = state.self?.id || '—';
+  $('my-id').textContent = state.self?.id ? haloCode(state.self.id) : '—';
   const container = $('contacts');
   container.replaceChildren();
   const incoming = state.contacts.filter(contact => contact.status === 'incoming').length;
@@ -270,8 +341,8 @@ function renderContacts() {
     head.append(avatar(person));
     const title = create('div', 'contact-title');
     // An invitee stays anonymous until they accept, so only their ID is known.
-    title.append(create('strong', '', person.name || `ID ${person.id}`));
-    const handle = create('small', '', person.status === 'outgoing' ? t('invitationSent') : person.username ? `@${person.username}` : `ID ${person.id}`);
+    title.append(create('strong', '', person.name || haloCode(person.id)));
+    const handle = create('small', '', person.status === 'outgoing' ? t('invitationSent') : person.username ? `@${person.username}` : haloCode(person.id));
     // @username and IDs are Latin text: keep them left-to-right inside Arabic, Persian or Hebrew.
     if (person.status !== 'outgoing') handle.dir = 'ltr';
     title.append(handle);
@@ -408,23 +479,24 @@ function renderSendState() {
   $('rail-label').textContent = !kind ? t('pickSign') : !ids.length ? t('pickPeopleShort') : t('slideToSend');
   $('rail-thumb').setAttribute('aria-disabled', String(!ready));
   $('orbit-for').textContent = ids.length ? t('forNames', { names: listOf(ids) }) : t('pickPeopleShort');
-  if ($('emoji-mini').dataset.emoji !== currentEmoji()) {
-    $('emoji-mini').dataset.emoji = currentEmoji();
-    $('emoji-mini').replaceChildren(emojiImg(currentEmoji()));
-  }
-  $('emoji-mini').setAttribute('aria-label', t('changeEmoji', { emoji: currentEmoji() }));
-  notifySkins();
 }
 
 // Stories: one bubble per person, a lilac ring while an encrypted sign from them is unread.
+// "My location" and the locate button: centre the map on my own position. Without one yet, a real user
+// is sent to the bot to start sharing it.
+function focusMe() {
+  const point = state.positions.find(value => value.ownerId === state.self?.id) || state.ownPoint;
+  if (point) focusPoint(point);
+  else if (demoMode) setStatus(t('noPosition'));
+  else { setStatus(t('noPosition')); openBot(); }
+}
+
 function renderStories() {
   fillStories($('stories'), false);
   fillStories($('map-stories'), true);
   const seen = readJson(seenKey(), {});
   const unread = approvedPeople().some(person => state.inbox.some(sign => sign.senderId === person.id && sign.at > (seen[person.id] || 0)));
   $('map-badge').classList.toggle('hidden', !unread);
-  renderNotice();
-  notifySkins();
 }
 
 // One bubble per person, newest sign first. On the map the row starts with "My location", each bubble shows
@@ -440,7 +512,7 @@ function fillStories(list, onMap) {
     node.append(ring, create('span', 'story-name', name));
     return item(node);
   };
-  if (onMap) list.append(action(t('myLocation'), 'pin', () => (demoMode ? setStatus(t('demoNoLocation')) : openBot()), 'story-share'));
+  if (onMap) list.append(action(t('myLocation'), 'pin', focusMe, 'story-share'));
   else list.append(action(t('invite'), 'userPlus', () => showTab('contacts')));
   const people = approvedPeople().map(person => ({ person, last: state.inbox.find(sign => sign.senderId === person.id) }))
     .sort((a, b) => (b.last?.at || 0) - (a.last?.at || 0));
@@ -607,16 +679,23 @@ function haptic(kind) {
   } catch { /* Haptics are optional on unsupported devices. */ }
 }
 
+// One heavy stroke: the third heartbeat is two of them, one on "Sending…" and one on "Sent to …".
+function stroke() {
+  try {
+    if (webApp?.HapticFeedback) webApp.HapticFeedback.impactOccurred('heavy');
+    else navigator.vibrate?.(45);
+  } catch { /* Haptics are optional on unsupported devices. */ }
+}
+
 // One heartbeat in two strokes, like a heart: a strong beat, then a softer one 120 ms later, felt and seen on the ball.
-// The last one, which sends the sign, is the strongest: two heavy strokes.
-function heartbeat(ball, last = false) {
+function heartbeat(ball) {
   try {
     const feedback = webApp?.HapticFeedback;
     if (feedback) {
       feedback.impactOccurred('heavy');
-      window.setTimeout(() => feedback.impactOccurred(last ? 'heavy' : 'medium'), 120);
+      window.setTimeout(() => feedback.impactOccurred('medium'), 120);
     } else {
-      navigator.vibrate?.(last ? [50, 80, 50] : [40, 90, 22]);
+      navigator.vibrate?.([40, 90, 22]);
     }
   } catch { /* Haptics are optional on unsupported devices. */ }
   if (!ball || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
@@ -626,170 +705,10 @@ function heartbeat(ball, last = false) {
 
 // Slide to send, then hold: at the end of the rail the bar closes into a ball under the finger,
 // the ball beats three times while its ring fills (the third beat sends), then flies to the emoji, grows, and fades away.
-// ───────────── Demo styles ─────────────
-// The demo can show the signs screen in several styles so they can be compared on a phone:
-// "cozy" (the current design), two Apple-style skins over the same DOM, and a version built only from
-// Telegram's own components (TelegramUI, React, loaded on demand). Real users always get "cozy".
-const SKINS = ['cozy', 'express', 'lampe', 'liste', 'tgui'];
-// Styles drawn by React (TelegramUI), loaded only when chosen.
-const REACT_SKINS = {
-  tgui: () => import('./tgui/signs-tgui.jsx').then(module => module.mountSignsTgui),
-  express: () => import('./tgui/signs-express.jsx').then(module => module.mountSignsExpress),
-};
-const DAY_ONLY = new Set(['cozy', 'express']);
-const THEMES = ['auto', 'day', 'night'];
-const skinListeners = new Set();
-const notifySkins = () => { for (const listener of skinListeners) listener(); };
-let skin = 'cozy';
-let skinTheme = 'auto';
-let reactSkin = null;
-
-const systemNight = () => (webApp?.colorScheme ? webApp.colorScheme === 'dark' : window.matchMedia('(prefers-color-scheme: dark)').matches);
-const isNight = () => skinTheme === 'night' || (skinTheme === 'auto' && systemNight());
-
-// What the TelegramUI screen needs from the app: the same state, texts and send path as the other styles.
-const signsApi = {
-  t, phraseOf, shortPhrase, listOf, elapsed, emojiFile,
-  kinds: SIGNAL_KINDS, kindEmoji: KIND_EMOJI, signEmoji: SIGN_EMOJI, demoMode,
-  people: () => approvedPeople(),
-  inbox: () => state.inbox,
-  seen: () => readJson(seenKey(), {}),
-  markSeen(personId) {
-    const sign = state.inbox.find(item => item.senderId === personId);
-    if (!sign) return;
-    const seen = readJson(seenKey(), {});
-    seen[personId] = sign.at;
-    localStorage.setItem(seenKey(), JSON.stringify(seen));
-    renderStories();
-  },
-  selection: () => ({ kind: state.signalKind, emoji: currentEmoji(), customEmoji: state.signalEmoji, recipients: [...state.signalRecipients], sealed: state.signalMode === 'sealed' }),
-  setKind(kind) { state.signalKind = kind; haptic('step'); renderSendState(); },
-  setEmoji(emoji) { state.signalEmoji = state.signalKind && emoji === KIND_EMOJI[state.signalKind] ? null : emoji; haptic('step'); renderSendState(); },
-  toggleRecipient,
-  setSealed(on) {
-    state.signalMode = on ? 'sealed' : 'plain';
-    localStorage.setItem('halo.signalMode', state.signalMode);
-    $('encrypt-signs').checked = on;
-    $('signal-note').textContent = defaultNote();
-    haptic('step');
-    notifySkins();
-  },
-  note: () => $('signal-note').textContent,
-  haptic,
-  heartbeat: last => heartbeat(null, last),
-  // Sends the current sign; on success the emoji and the sign reset and the people are remembered, as in the rail.
-  async send() {
-    const kind = state.signalKind;
-    const emoji = currentEmoji();
-    const reached = await sendSign(kind, emoji);
-    if (reached.length) {
-      state.signalKind = null;
-      state.signalEmoji = null;
-      if (!demoMode) localStorage.setItem(recipientsKey(), JSON.stringify([...state.signalRecipients]));
-    }
-    renderSendState();
-    return { reached, emoji, names: reached.length ? listOf(reached) : '', note: $('signal-note').textContent };
-  },
-  openSkinPicker: () => openSkinPicker(),
-  skinName: () => $('skin-name').textContent,
-  subscribe(listener) { skinListeners.add(listener); return () => skinListeners.delete(listener); },
-  appearance: () => (isNight() ? 'dark' : 'light'),
-  platform: () => (/^(ios|macos)$/.test(webApp?.platform || '') || !webApp?.platform || webApp.platform === 'unknown' ? 'ios' : 'base'),
-};
-
-async function applySkin(next = skin, theme = skinTheme) {
-  skin = SKINS.includes(next) ? next : 'cozy';
-  skinTheme = THEMES.includes(theme) ? theme : 'auto';
-  const app = $('app');
-  for (const name of SKINS) app.classList.toggle(`skin-${name}`, skin === name);
-  app.classList.toggle('skin-apple', skin === 'lampe' || skin === 'liste');
-  app.classList.toggle('theme-night', !DAY_ONLY.has(skin) && isNight());
-  $('tgui-root').classList.toggle('hidden', !REACT_SKINS[skin]);
-  if (demoMode) {
-    localStorage.setItem('halo.demoSkin', skin);
-    localStorage.setItem('halo.demoTheme', skinTheme);
-  }
-  const key = skin[0].toUpperCase() + skin.slice(1);
-  $('skin-name').textContent = `${t('skinTitle')} · ${t(`skin${key}`)}`;
-  renderSkinPicker();
-  renderSendState();
-  renderStories();
-  if (reactSkin && reactSkin.name !== skin) {
-    reactSkin.app.unmount();
-    reactSkin = null;
-  }
-  if (REACT_SKINS[skin] && !reactSkin) {
-    const wanted = skin;
-    const mount = await REACT_SKINS[wanted]();
-    if (skin !== wanted || reactSkin) return;
-    reactSkin = { name: wanted, app: mount($('tgui-root'), signsApi) };
-  }
-  notifySkins();
-}
-
-function renderSkinPicker() {
-  const list = $('skin-list');
-  list.replaceChildren();
-  for (const name of SKINS) {
-    const key = name[0].toUpperCase() + name.slice(1);
-    const option = button('', () => { haptic('step'); applySkin(name, skinTheme); }, 'skin-option');
-    option.setAttribute('role', 'radio');
-    option.setAttribute('aria-checked', String(skin === name));
-    const copy = create('span', 'skin-copy');
-    copy.append(create('strong', '', t(`skin${key}`)), create('small', '', t(`skin${key}Hint`)));
-    const tick = create('span', 'skin-tick');
-    tick.append(icon('check'));
-    option.append(create('span', `skin-swatch skin-swatch-${name}`), copy, tick);
-    list.append(option);
-  }
-  const themes = $('skin-theme');
-  themes.replaceChildren();
-  themes.classList.toggle('hidden', DAY_ONLY.has(skin));
-  for (const name of THEMES) {
-    const key = `theme${name[0].toUpperCase()}${name.slice(1)}`;
-    const option = button(t(key), () => { haptic('step'); applySkin(skin, name); }, 'skin-theme-option');
-    option.setAttribute('role', 'radio');
-    option.setAttribute('aria-checked', String(skinTheme === name));
-    themes.append(option);
-  }
-}
-
-function openSkinPicker() {
-  renderSkinPicker();
-  openDialog('skin-modal');
-}
-
-function initializeSkins() {
-  if (!demoMode) return;
-  const params = new URLSearchParams(window.location.search);
-  $('skin-button').classList.remove('hidden');
-  $('skin-button').addEventListener('click', openSkinPicker);
-  $('skin-modal').addEventListener('click', event => { if (event.target === $('skin-modal') || event.target.closest('[data-close]')) closeDialog('skin-modal'); });
-  window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => applySkin());
-  webApp?.onEvent?.('themeChanged', () => applySkin());
-  applySkin(params.get('skin') || localStorage.getItem('halo.demoSkin') || 'cozy', params.get('theme') || localStorage.getItem('halo.demoTheme') || 'auto');
-}
-
-// The list style replaces the stories with the latest sign received, like a notification.
-function renderNotice() {
-  const notice = $('sign-notice');
-  const sign = state.inbox[0];
-  const person = sign && approvedPeople().find(contact => contact.id === sign.senderId);
-  notice.classList.toggle('hidden', !person);
-  if (!person) return;
-  const copy = create('span', 'notice-copy');
-  const line = create('span', 'notice-line');
-  line.append(emojiNode(sign.emoji || KIND_EMOJI[sign.kind]), document.createTextNode(` ${shortPhrase(sign.kind)}`));
-  copy.append(create('strong', '', person.name), line);
-  const seen = readJson(seenKey(), {});
-  notice.classList.toggle('unread', sign.at > (seen[person.id] || 0));
-  notice.replaceChildren(avatar(person), copy, create('time', '', elapsed(sign.at)));
-  notice.onclick = () => openStory(person);
-}
-
 const HOLD_MS = 2600;
-// Three heartbeats while the ring fills; the third lands as the ring closes and is the one that sends.
-const BEATS = [650, 1625, HOLD_MS];
+// Two heartbeats while the ring fills. The third is split over the send: its first stroke as "Sending…" appears,
+// its second as "Sent to …" appears.
+const BEATS = [650, 1625];
 const BALL = 96;
 
 function initializeRail() {
@@ -829,7 +748,7 @@ function initializeRail() {
   const tick = now => {
     if (phase !== 'ball') return;
     const held = now - startedAt;
-    while (beat < BEATS.length && held >= BEATS[beat]) { heartbeat(ball, beat === BEATS.length - 1); beat += 1; }
+    while (beat < BEATS.length && held >= BEATS[beat]) { heartbeat(ball); beat += 1; }
     ball.style.setProperty('--p', `${Math.min(100, (held / HOLD_MS) * 100)}%`);
     if (held >= HOLD_MS) { send(); return; }
     raf = requestAnimationFrame(tick);
@@ -871,9 +790,10 @@ function initializeRail() {
   const calm = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const play = (node, frames, options) => node.animate(frames, { fill: 'both', ...options });
   const wait = ms => new Promise(resolve => { timer = window.setTimeout(resolve, ms); });
-  const swapText = text => {
+  const swapText = (text, shown) => {
     play(ballText, [{ opacity: 1 }, { opacity: 0 }], { duration: 140, easing: 'ease-in' }).finished.then(() => {
       ballText.textContent = text;
+      shown?.();
       play(ballText, [{ opacity: 0, transform: 'translateY(6px)' }, { opacity: 1, transform: 'none' }], { duration: 280, easing: 'ease-out' });
     });
   };
@@ -945,6 +865,8 @@ function initializeRail() {
     circle(cx, cy, size);
     ballEmoji.replaceChildren(emojiImg(emoji));
     ballText.textContent = t('signSending');
+    // First stroke of the third heartbeat, as "Sending…" fades in.
+    window.setTimeout(() => { if (phase === 'sent') stroke(); }, calm() ? 160 : 580);
 
     veil.classList.remove('hidden');
     play(veil, [{ opacity: 0 }, { opacity: 1 }], { duration: 460, easing: 'ease-out' });
@@ -971,8 +893,8 @@ function initializeRail() {
     const [reached] = await Promise.all([sendSign(kind, emoji), wait(calm() ? 300 : 900)]);
     if (phase !== 'sent') return;
     if (reached.length) {
-      // No extra vibration here: the third heartbeat already marked the send.
-      swapText(t('sentTo', { names: listOf(reached) }));
+      // Second stroke of the third heartbeat, as "Sent to …" appears.
+      swapText(t('sentTo', { names: listOf(reached) }), () => { if (phase === 'sent') stroke(); });
       // The emoji was for this message only; the people stay ticked for next time.
       state.signalKind = null;
       state.signalEmoji = null;
@@ -1280,11 +1202,7 @@ async function initialize() {
   state.map.on('error', event => { if (event.error) console.error('Map error', event.error); });
   state.map.once('load', () => document.querySelector('.maplibregl-ctrl-attrib')?.classList.remove('maplibregl-compact-show'));
   state.sheet = initializeSheet();
-  $('locate').addEventListener('click', () => {
-    const point = state.positions.find(value => value.ownerId === state.self?.id) || state.positions[0];
-    if (point) focusPoint(point);
-    else setStatus(t('noPosition'));
-  });
+  $('locate').addEventListener('click', focusMe);
   $('open-bot').addEventListener('click', () => demoMode ? setStatus(t('demoNoLocation')) : openBot());
   $('refresh').addEventListener('click', () => {
     const refresh = $('refresh');
@@ -1313,12 +1231,11 @@ async function initialize() {
   $('emoji-button').addEventListener('pointerdown', event => { if (event.pointerType !== 'mouse') { popout.classList.add('is-open'); popoutPressedAt = performance.now(); } });
   $('emoji-button').addEventListener('pointercancel', () => popout.classList.remove('is-open'));
   buildEmojiGrid();
-  $('emoji-mini').addEventListener('click', openEmojiPicker);
   $('emoji-default').addEventListener('click', () => { state.signalEmoji = null; renderSendState(); closeDialog('emoji-modal'); });
-  for (const id of ['emoji-modal', 'story-modal']) {
+  for (const id of ['emoji-modal', 'story-modal', 'qr-modal']) {
     $(id).addEventListener('click', event => { if (event.target === $(id) || event.target.closest('[data-close]')) closeDialog(id); });
   }
-  document.addEventListener('keydown', event => { if (event.key === 'Escape') { closeDialog('emoji-modal'); closeDialog('story-modal'); closeDialog('skin-modal'); } });
+  document.addEventListener('keydown', event => { if (event.key === 'Escape') { closeDialog('emoji-modal'); closeDialog('story-modal'); closeDialog('qr-modal'); } });
   $('encrypt-signs').addEventListener('change', event => {
     state.signalMode = event.target.checked ? 'sealed' : 'plain';
     localStorage.setItem('halo.signalMode', state.signalMode);
@@ -1329,14 +1246,19 @@ async function initialize() {
     input.addEventListener('change', () => { if (input.checked) chooseLocationMode(input.value); });
   }
   initializeRail();
-  initializeSkins();
   $('copy-id').addEventListener('click', async () => {
-    try { await navigator.clipboard.writeText(String(state.self.id)); setStatus(t('idCopied')); haptic('success'); }
+    try { await navigator.clipboard.writeText(haloCode(state.self.id)); setStatus(t('idCopied')); haptic('success'); }
     catch { setStatus(t('copyFailed'), true); }
   });
+  $('show-qr').addEventListener('click', openQr);
+  $('share-link').addEventListener('click', shareInviteLink);
+  $('scan-qr').addEventListener('click', scanCode);
+  $('invite-id').addEventListener('input', () => setInviteHelp());
   $('invite-form').addEventListener('submit', event => {
     event.preventDefault();
-    const inviteeId = Number($('invite-id').value.trim());
+    const inviteeId = parseHaloCode($('invite-id').value);
+    if (!inviteeId) { setInviteHelp(t('badCode')); haptic('error'); $('invite-id').focus(); return; }
+    if (inviteeId === state.self?.id) { setInviteHelp(t('ownCode')); haptic('error'); return; }
     mutate('inviteNativeContact', { inviteeId }).then(() => { $('invite-id').value = ''; });
   });
   webApp?.ready();
@@ -1346,6 +1268,7 @@ async function initialize() {
   state.deviceReady = demoMode ? Promise.resolve() : registerDevice(call).catch(error => console.warn('Halo device key', error));
   loadContacts().then(() => state.inboxLoaded).then(() => {
     if (new URLSearchParams(window.location.search).get('inbox') === '1') openFirstUnreadStory();
+    receiveInviteCode();
   }).catch(error => setStatus(error.message, true));
   window.setInterval(() => { if (!document.hidden) loadPositions(); }, 15_000);
   document.addEventListener('visibilitychange', () => {

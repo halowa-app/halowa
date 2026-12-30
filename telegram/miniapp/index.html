@@ -8,7 +8,7 @@
     <script src="https://telegram.org/js/telegram-web-app.js"></script>
   </head>
   <body>
-    <div id="app" class="view-signals skin-cozy">
+    <div id="app" class="view-signals">
       <div id="map" data-i18n-aria="mapLabel" aria-label="Halo map"></div>
 
       <header class="topbar">
@@ -55,16 +55,12 @@
         </section>
 
         <section id="signals-panel" class="panel" role="tabpanel" aria-labelledby="tab-signals">
-          <button id="skin-button" class="skin-button hidden" type="button"><span class="icon" data-icon="palette" aria-hidden="true"></span><span id="skin-name"></span></button>
-          <h1 class="skin-title skin-only" data-i18n="signsTitle">Signs</h1>
           <div id="stories" class="stories" role="list" data-i18n-aria="storiesLabel" aria-label="Signs from your circle"></div>
-          <button id="sign-notice" class="sign-notice skin-only hidden" type="button"></button>
           <div class="sign-card">
           <div class="orbit-head">
             <h2 id="orbit-title" data-i18n="orbitAsk">All good?</h2>
-            <p id="orbit-for" class="orbit-for skin-only"></p>
+            <p id="orbit-for" class="orbit-for"></p>
           </div>
-          <p class="list-label skin-only" data-i18n="listFor">For</p>
           <div id="orbit" class="orbit">
             <div id="orbit-people" class="orbit-people"></div>
             <div class="orbit-center">
@@ -83,7 +79,6 @@
           </div>
           </div>
           <div id="signal-extra" class="recipients recipients-wrap hidden"></div>
-          <div class="list-label list-label-sign skin-only"><span data-i18n="listSign">Sign</span><button id="emoji-mini" class="emoji-mini" type="button"></button></div>
           <div id="signal-phrases" class="sign-chips"></div>
           <p id="signal-note" class="signal-note" role="status"></p>
           <label class="seal-toggle">
@@ -100,22 +95,25 @@
           </div>
           <p id="rail-hint" class="sr-only" data-i18n="slideHint"></p>
           <p class="footnote" data-i18n="signalsFootnote"></p>
-          <div id="tgui-root" class="tgui-root hidden"></div>
         </section>
 
         <section id="contacts-panel" class="panel hidden" role="tabpanel" aria-labelledby="tab-contacts">
           <div class="identity-card">
             <div>
               <small data-i18n="yourId">Your Halo ID</small>
-              <strong id="my-id">—</strong>
+              <strong id="my-id" class="halo-code" translate="no">—</strong>
               <span data-i18n="yourIdHint"></span>
             </div>
-            <button id="copy-id" class="pill-button pill-light" type="button"><span class="icon" data-icon="copy" aria-hidden="true"></span><span data-i18n="copy">Copy</span></button>
+            <div class="identity-actions">
+              <button id="show-qr" class="pill-button" type="button"><span class="icon" data-icon="qr" aria-hidden="true"></span><span data-i18n="showQr">QR code</span></button>
+              <button id="copy-id" class="pill-button pill-light" type="button"><span class="icon" data-icon="copy" aria-hidden="true"></span><span data-i18n="copy">Copy</span></button>
+            </div>
           </div>
           <form id="invite-form" class="invite-form">
             <label for="invite-id" data-i18n="addPerson">Add someone</label>
             <div>
-              <input id="invite-id" inputmode="numeric" autocomplete="off" data-i18n-placeholder="theirId" placeholder="Their Halo ID" aria-describedby="invite-help" required />
+              <input id="invite-id" class="halo-code-input" inputmode="text" autocapitalize="characters" autocomplete="off" autocorrect="off" spellcheck="false" maxlength="80" data-i18n-placeholder="theirCode" placeholder="Their Halo code" aria-describedby="invite-help" required />
+              <button id="scan-qr" class="icon-button scan-button" type="button" data-i18n-aria="scanQr" aria-label="Scan a code"><span class="icon" data-icon="scan" aria-hidden="true"></span></button>
               <button type="submit" class="pill-button"><span class="icon" data-icon="userPlus" aria-hidden="true"></span><span data-i18n="invite">Invite</span></button>
             </div>
             <small id="invite-help" data-i18n="inviteHint"></small>
@@ -163,22 +161,23 @@
         </div>
       </div>
 
-      <div id="skin-modal" class="signal-modal hidden" role="dialog" aria-modal="true" aria-labelledby="skin-title">
-        <div class="signal-dialog">
-          <span class="dialog-grabber" aria-hidden="true"></span>
-          <button class="icon-button signal-close" type="button" data-close data-i18n-aria="close" aria-label="Close"><span class="icon" data-icon="x" aria-hidden="true"></span></button>
-          <h2 id="skin-title" data-i18n="skinTitle">Style</h2>
-          <div id="skin-list" class="skin-list" role="radiogroup" aria-labelledby="skin-title"></div>
-          <div id="skin-theme" class="skin-theme" role="radiogroup" data-i18n-aria="skinTheme" aria-label="Appearance"></div>
-        </div>
-      </div>
-
       <div id="story-modal" class="signal-modal hidden" role="dialog" aria-modal="true" aria-labelledby="story-name">
         <div class="signal-dialog story-dialog">
           <span class="dialog-grabber" aria-hidden="true"></span>
           <button class="icon-button signal-close" type="button" data-close data-i18n-aria="close" aria-label="Close"><span class="icon" data-icon="x" aria-hidden="true"></span></button>
           <div id="story-head" class="story-head"></div>
           <div id="story-list" class="story-list"></div>
+        </div>
+      </div>
+      <div id="qr-modal" class="signal-modal hidden" role="dialog" aria-modal="true" aria-labelledby="qr-title">
+        <div class="signal-dialog qr-dialog">
+          <span class="dialog-grabber" aria-hidden="true"></span>
+          <button class="icon-button signal-close" type="button" data-close data-i18n-aria="close" aria-label="Close"><span class="icon" data-icon="x" aria-hidden="true"></span></button>
+          <h2 id="qr-title" data-i18n="qrTitle">My Halo code</h2>
+          <div id="qr-code" class="qr-code" role="img" data-i18n-aria="qrAlt" aria-label="QR code"></div>
+          <strong id="qr-text" class="halo-code" translate="no"></strong>
+          <p class="qr-hint" data-i18n="qrHint"></p>
+          <button id="share-link" class="pill-button" type="button"><span class="icon" data-icon="share" aria-hidden="true"></span><span data-i18n="shareLink">Share the link</span></button>
         </div>
       </div>
     </div>

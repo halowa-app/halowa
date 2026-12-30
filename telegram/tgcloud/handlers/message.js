@@ -39,12 +39,16 @@ export default async function (message, ctx) {
     return;
   }
   if (!['/start', '/start@halowa_bot', '/help', '/help@halowa_bot'].includes(command)) return;
+  // A Halo QR code links to t.me/halowa_bot?start=add-<code>: Telegram sends "/start add-<code>", and the button
+  // opens Halo on the Contacts tab with that code filled in. Only the code's own characters are passed on.
+  const payload = message.text.trim().split(/\s+/)[1] || '';
+  const add = command.startsWith('/start') ? payload.match(/^add-([0-9A-Za-z]{9,12})$/)?.[1] : null;
   await api.sendMessage({
     chat_id: message.chat.id,
     text: welcome(message.from),
     reply_markup: { inline_keyboard: [[{
       text: tr(message.from, 'btnOpen'),
-      web_app: { url: miniAppUrl },
+      web_app: { url: add ? `${miniAppUrl}?add=${add}` : miniAppUrl },
     }]] },
   });
 }

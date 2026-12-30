@@ -135,3 +135,13 @@ test('encrypted location: no Telegram copy, only allowed contacts, gone once hid
   await setLocationMode({ mode: 'telegram' }, ctx(alice));
   await assert.rejects(putSealedLocation({ envelopes: [envelope] }, ctx(alice)), { code: 'INVALID_LOCATION_MODE' });
 });
+
+test('a Halo QR code (/start add-<code>) opens Halo with the code, and nothing else is passed on', async () => {
+  const start = text => onMessage({ message_id: 2, date: Math.floor(Date.now() / 1000), from: alice, chat: { id: alice.id, type: 'private' }, text }, { update: { update_id: 2 } });
+  await start('/start add-K7M29QX4T');
+  assert.match(sent.at(-1).reply_markup.inline_keyboard[0][0].web_app.url, /\?add=K7M29QX4T$/);
+  await start('/start add-<script>');
+  assert.doesNotMatch(sent.at(-1).reply_markup.inline_keyboard[0][0].web_app.url, /add=/);
+  await start('/start');
+  assert.doesNotMatch(sent.at(-1).reply_markup.inline_keyboard[0][0].web_app.url, /add=/);
+});
