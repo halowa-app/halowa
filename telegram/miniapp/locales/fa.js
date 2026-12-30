@@ -2,7 +2,6 @@ export default {
   mapLabel: "نقشهٔ Halo",
   demo: "نمایشی",
   demoHint: "، داده‌های ساختگی",
-  locateMe: "نقشه را روی من متمرکز کن",
   expandPanel: "باز کردن پنل",
   collapsePanel: "جمع کردن پنل",
   yourCircle: "حلقهٔ شما",

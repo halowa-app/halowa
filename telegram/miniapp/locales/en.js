@@ -2,7 +2,6 @@ export default {
   mapLabel: "Halo map",
   demo: "Demo",
   demoHint: ", fictional data",
-  locateMe: "Center the map on me",
   expandPanel: "Expand the panel",
   collapsePanel: "Collapse the panel",
   yourCircle: "Your circle",

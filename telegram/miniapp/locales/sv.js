@@ -2,7 +2,6 @@ export default {
   mapLabel: "Halo-karta",
   demo: "Demo",
   demoHint: ", påhittade uppgifter",
-  locateMe: "Centrera kartan på mig",
   expandPanel: "Expandera panelen",
   collapsePanel: "Minimera panelen",
   yourCircle: "Din krets",

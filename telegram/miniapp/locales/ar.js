@@ -2,7 +2,6 @@ export default {
   mapLabel: "خريطة Halo",
   demo: "تجريبي",
   demoHint: "، بيانات وهمية",
-  locateMe: "توسيط الخريطة على موقعي",
   expandPanel: "توسيع اللوحة",
   collapsePanel: "تصغير اللوحة",
   yourCircle: "دائرتك",

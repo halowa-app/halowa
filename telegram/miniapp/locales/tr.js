@@ -2,7 +2,6 @@ export default {
   mapLabel: "Halo haritası",
   demo: "Demo",
   demoHint: ", kurgusal veriler",
-  locateMe: "Haritayı bana ortala",
   expandPanel: "Paneli genişlet",
   collapsePanel: "Paneli daralt",
   yourCircle: "Çevren",

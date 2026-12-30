@@ -2,7 +2,6 @@ export default {
   mapLabel: "Halo-kartta",
   demo: "Demo",
   demoHint: ", kuvitteelliset tiedot",
-  locateMe: "Keskitä kartta minuun",
   expandPanel: "Laajenna paneeli",
   collapsePanel: "Pienennä paneeli",
   yourCircle: "Sinun piirisi",

@@ -2,7 +2,6 @@ export default {
   mapLabel: "Halo térkép",
   demo: "Demó",
   demoHint: ", kitalált adatok",
-  locateMe: "Térkép középre rám",
   expandPanel: "Panel kinyitása",
   collapsePanel: "Panel összecsukása",
   yourCircle: "A köröd",

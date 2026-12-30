@@ -2,7 +2,6 @@ export default {
   mapLabel: "Mappa di Halo",
   demo: "Demo",
   demoHint: ", dati fittizi",
-  locateMe: "Centra la mappa su di me",
   expandPanel: "Espandi il pannello",
   collapsePanel: "Riduci il pannello",
   yourCircle: "La tua cerchia",

@@ -137,7 +137,7 @@ p { margin: 0; }
 #app { position: relative; min-height: 100dvh; overflow: hidden; }
 #map { position: fixed; inset: 0; z-index: var(--z-map); background: var(--cream-deep); transition: opacity .35s var(--ease-out); }
 .maplibregl-control-container { font-family: inherit; }
-.maplibregl-ctrl-bottom-right { bottom: auto; top: calc(var(--safe-top) + 128px); right: 6px; }
+.maplibregl-ctrl-bottom-right { bottom: auto; top: calc(var(--safe-top) + 76px); right: 6px; }
 
 .topbar {
   position: fixed; z-index: var(--z-nav); top: 0; left: 50%; transform: translateX(-50%);
@@ -163,14 +163,6 @@ p { margin: 0; }
 #app:not(.view-signals) .top-pills .seal-toggle { display: none; }
 .demo-badge { background: var(--sun-soft); color: var(--sun-ink); }
 
-.fab {
-  position: fixed; z-index: var(--z-chrome); display: grid; place-items: center;
-  width: 52px; height: 52px; border: 0; border-radius: 50%; background: var(--paper); color: var(--ink);
-  box-shadow: var(--shadow-md); transition: transform var(--press) var(--ease-out);
-}
-.fab:active { transform: scale(.92); }
-.locate { inset-inline-end: 16px; top: calc(var(--safe-top) + 72px); }
-.locate .icon { width: 24px; height: 24px; color: var(--halo-blue); }
 
 /* ───────────── Sheet (shared) ───────────── */
 
@@ -341,7 +333,6 @@ button.person-row:active { transform: scale(.98); }
   background: linear-gradient(var(--cream) 55%, rgb(var(--cream-rgb) / 0));
 }
 #app.view-signals #map, #app.view-contacts #map { opacity: 0; pointer-events: none; }
-#app.view-signals .locate, #app.view-contacts .locate { display: none; }
 #app.view-signals .sheet, #app.view-contacts .sheet {
   width: min(100%, 520px); height: 100dvh; overflow-y: auto; overscroll-behavior: contain; margin: 0 auto;
   padding: calc(var(--safe-top) + 84px) 18px calc(var(--safe-bottom) + 110px);
@@ -453,7 +444,6 @@ button.person-row:active { transform: scale(.98); }
   #app.view-map .sheet { left: auto; inset-inline-start: 20px; bottom: 20px; margin-left: 0; width: 400px; height: calc(100dvh - 120px); border-radius: var(--r-lg); transform: none; }
   #app.view-map .sheet-grip .handle { display: none; }
   #app.view-map .topbar { left: auto; inset-inline-start: 20px; transform: none; width: 400px; padding-left: 0; padding-right: 0; }
-  .locate { inset-inline-end: 24px; top: 24px; }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -504,7 +494,7 @@ button.person-row:active { transform: scale(.98); }
 
 /* ───────────── Liquid glass controls ───────────── */
 
-.brand, .fab, .icon-button, .pill-light, .tabs, .marker-name,
+.brand, .icon-button, .pill-light, .tabs, .marker-name,
 .contact-actions button, .text-action, .demo-badge, .row-go {
   background: var(--glass-bg);
   -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur);
@@ -530,7 +520,7 @@ button.person-row:active { transform: scale(.98); }
 .person-row { box-shadow: inset 0 0 0 1px var(--glass-edge), 0 0 0 1px var(--glass-ring), var(--glass-drop); }
 
 /* A glass control lightens when pressed, like light passing through it. */
-.fab:active, .icon-button:active, .pill-light:active, .contact-actions button:not(.action-primary):not(.action-danger):active, .text-action:active {
+.icon-button:active, .pill-light:active, .contact-actions button:not(.action-primary):not(.action-danger):active, .text-action:active {
   background: rgb(255 255 255 / .85);
 }
 
@@ -542,7 +532,7 @@ button.person-row:active { transform: scale(.98); }
 .contact-card .contact-actions button:not(.action-primary):not(.action-danger), .contact-card .text-action { background: rgb(247 241 255 / .7); }
 
 /* Keyboard focus always wins over the glass shadow. */
-.brand:focus-visible, .fab:focus-visible, .icon-button:focus-visible, .pill-button:focus-visible, .tab:focus-visible,
+.brand:focus-visible, .icon-button:focus-visible, .pill-button:focus-visible, .tab:focus-visible,
 .contact-actions button:focus-visible, .text-action:focus-visible, .person-row:focus-visible { box-shadow: var(--focus); }
 
 /* Without blur support, or when someone asks for less transparency, use solid surfaces. */

@@ -2,7 +2,6 @@ export default {
   mapLabel: "מפת Halo",
   demo: "הדגמה",
   demoHint: ", נתונים בדויים",
-  locateMe: "מרכז את המפה עליי",
   expandPanel: "הרחבת הלוח",
   collapsePanel: "כיווץ הלוח",
   yourCircle: "המעגל שלך",

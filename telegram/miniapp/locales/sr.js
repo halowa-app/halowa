@@ -2,7 +2,6 @@ export default {
   mapLabel: "Halo мапа",
   demo: "Демо",
   demoHint: ", измишљени подаци",
-  locateMe: "Центрирај мапу на мене",
   expandPanel: "Прошири панел",
   collapsePanel: "Скупи панел",
   yourCircle: "Твој круг",

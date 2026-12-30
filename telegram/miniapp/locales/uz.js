@@ -2,7 +2,6 @@ export default {
   mapLabel: "Halo xaritasi",
   demo: "Demo",
   demoHint: ", soxta maʼlumotlar",
-  locateMe: "Xaritani menga markazlash",
   expandPanel: "Panelni kengaytirish",
   collapsePanel: "Panelni yigʻish",
   yourCircle: "Davrangiz",

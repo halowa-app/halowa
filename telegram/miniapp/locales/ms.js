@@ -2,7 +2,6 @@ export default {
   mapLabel: "Peta Halo",
   demo: "Demo",
   demoHint: ", data rekaan",
-  locateMe: "Tengahkan peta pada saya",
   expandPanel: "Kembangkan panel",
   collapsePanel: "Kecilkan panel",
   yourCircle: "Bulatan anda",

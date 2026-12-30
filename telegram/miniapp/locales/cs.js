@@ -2,7 +2,6 @@ export default {
   mapLabel: "Mapa Halo",
   demo: "Demo",
   demoHint: ", smyšlená data",
-  locateMe: "Vycentrovat mapu na mě",
   expandPanel: "Rozbalit panel",
   collapsePanel: "Sbalit panel",
   yourCircle: "Váš kruh",

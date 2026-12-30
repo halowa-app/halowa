@@ -2,7 +2,6 @@ export default {
   mapLabel: "Мапа Halo",
   demo: "Демо",
   demoHint: ", вигадані дані",
-  locateMe: "Показати мене на мапі",
   expandPanel: "Розгорнути панель",
   collapsePanel: "Згорнути панель",
   yourCircle: "Ваше коло",

@@ -2,7 +2,6 @@ export default {
   mapLabel: "Halo karta",
   demo: "Demo",
   demoHint: ", izmišljeni podaci",
-  locateMe: "Centriraj kartu na mene",
   expandPanel: "Proširi ploču",
   collapsePanel: "Smanji ploču",
   yourCircle: "Tvoj krug",

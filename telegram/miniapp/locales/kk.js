@@ -2,7 +2,6 @@ export default {
   mapLabel: "Halo картасы",
   demo: "Демо",
   demoHint: ", жалған деректер",
-  locateMe: "Картаны маған ортала",
   expandPanel: "Панельді кеңейту",
   collapsePanel: "Панельді жию",
   yourCircle: "Сіздің шеңберіңіз",

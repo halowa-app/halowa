@@ -2,7 +2,6 @@ export default {
   mapLabel: "Halo-Karte",
   demo: "Demo",
   demoHint: ", fiktive Daten",
-  locateMe: "Karte auf mich zentrieren",
   expandPanel: "Bereich vergrößern",
   collapsePanel: "Bereich verkleinern",
   yourCircle: "Dein Kreis",

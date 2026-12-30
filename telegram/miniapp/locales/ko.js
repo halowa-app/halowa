@@ -2,7 +2,6 @@ export default {
   mapLabel: "Halo 지도",
   demo: "데모",
   demoHint: ", 가상 데이터",
-  locateMe: "내 위치로 지도 이동",
   expandPanel: "패널 펼치기",
   collapsePanel: "패널 접기",
   yourCircle: "나의 서클",

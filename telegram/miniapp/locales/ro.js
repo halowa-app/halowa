@@ -2,7 +2,6 @@ export default {
   mapLabel: "Harta Halo",
   demo: "Demo",
   demoHint: ", date fictive",
-  locateMe: "Centrează harta pe mine",
   expandPanel: "Extinde panoul",
   collapsePanel: "Restrânge panoul",
   yourCircle: "Cercul tău",

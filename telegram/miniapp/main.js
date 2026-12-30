@@ -482,7 +482,7 @@ function renderSendState() {
 }
 
 // Stories: one bubble per person, a lilac ring while an encrypted sign from them is unread.
-// "My location" and the locate button: centre the map on my own position. Without one yet, a real user
+// "My location" on the map: centre it on my own position. Without one yet, a real user
 // is sent to the bot to start sharing it.
 function focusMe() {
   const point = state.positions.find(value => value.ownerId === state.self?.id) || state.ownPoint;
@@ -1202,7 +1202,6 @@ async function initialize() {
   state.map.on('error', event => { if (event.error) console.error('Map error', event.error); });
   state.map.once('load', () => document.querySelector('.maplibregl-ctrl-attrib')?.classList.remove('maplibregl-compact-show'));
   state.sheet = initializeSheet();
-  $('locate').addEventListener('click', focusMe);
   $('open-bot').addEventListener('click', () => demoMode ? setStatus(t('demoNoLocation')) : openBot());
   $('refresh').addEventListener('click', () => {
     const refresh = $('refresh');
