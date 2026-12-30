@@ -139,4 +139,5 @@ export default {
   xpSending: "Sending…",
   xpSummaryEmpty: "Pick people and a sign",
   xpDemo: "Demo: no real message is sent.",
+  myLocation: "My location",
 };

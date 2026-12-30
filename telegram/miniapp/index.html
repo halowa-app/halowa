@@ -26,6 +26,12 @@
 
       <button id="locate" class="fab locate" type="button" data-i18n-aria="locateMe" aria-label="Center the map on me"><span class="icon" data-icon="navigation" aria-hidden="true"></span></button>
 
+      <!-- On the map, the circle is a row of story bubbles above the tabs instead of a draggable sheet. -->
+      <div id="map-dock" class="map-dock">
+        <p id="map-toast" class="map-toast hidden" role="status" aria-live="polite"></p>
+        <div id="map-stories" class="stories map-stories" role="list" data-i18n-aria="storiesLabel" aria-label="Signs from your circle"></div>
+      </div>
+
       <main id="sheet" class="sheet">
         <div id="sheet-grip" class="sheet-grip">
           <button id="sheet-handle" class="handle" type="button" data-i18n-aria="expandPanel" aria-label="Expand the panel"><span></span></button>
@@ -133,7 +139,7 @@
 
       <nav class="tabs" role="tablist" data-i18n-aria="navLabel" aria-label="Halo navigation">
         <button id="tab-signals" class="tab active" type="button" role="tab" aria-selected="true" aria-controls="signals-panel"><span class="icon" data-icon="heart" aria-hidden="true"></span><span data-i18n="tabFine">I’m OK</span></button>
-        <button id="tab-map" class="tab" type="button" role="tab" aria-selected="false" aria-controls="map-panel"><span class="icon" data-icon="map" aria-hidden="true"></span><span data-i18n="tabMap">Map</span></button>
+        <button id="tab-map" class="tab" type="button" role="tab" aria-selected="false" aria-controls="map-panel"><span class="tab-icon"><span class="icon" data-icon="map" aria-hidden="true"></span><span id="map-badge" class="tab-badge tab-dot hidden" aria-hidden="true"></span></span><span data-i18n="tabMap">Map</span></button>
         <button id="tab-contacts" class="tab" type="button" role="tab" aria-selected="false" aria-controls="contacts-panel"><span class="tab-icon"><span class="icon" data-icon="users" aria-hidden="true"></span><span id="contacts-badge" class="tab-badge hidden" aria-hidden="true"></span></span><span data-i18n="tabContacts">Contacts</span></button>
       </nav>
 

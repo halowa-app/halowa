@@ -60,9 +60,19 @@ function hydrateIcons(root = document) {
   for (const node of root.querySelectorAll('[data-icon]')) node.innerHTML = iconSvg(node.dataset.icon);
 }
 
+let toastTimer = 0;
 function setStatus(message, error = false) {
   $('status').textContent = message;
   $('status').classList.toggle('error', error);
+  // The map has no sheet any more: messages worth reading (not the routine "updated" ones) show briefly above its bubbles.
+  if (!error && [t('updating'), t('upToDate'), t('mapUpdated')].includes(message)) return;
+  const toast = $('map-toast');
+  if (!toast) return;
+  toast.textContent = message;
+  toast.classList.toggle('error', error);
+  toast.classList.remove('hidden');
+  window.clearTimeout(toastTimer);
+  toastTimer = window.setTimeout(() => toast.classList.add('hidden'), error ? 6000 : 3500);
 }
 
 function call(name, input = {}) {
@@ -201,6 +211,7 @@ function renderMarkers() {
 }
 
 function renderPeople() {
+  fillStories($('map-stories'), true);
   const container = $('people');
   container.replaceChildren();
   const approved = state.contacts.filter(contact => contact.status === 'approved');
@@ -407,21 +418,39 @@ function renderSendState() {
 
 // Stories: one bubble per person, a lilac ring while an encrypted sign from them is unread.
 function renderStories() {
-  const list = $('stories');
+  fillStories($('stories'), false);
+  fillStories($('map-stories'), true);
+  const seen = readJson(seenKey(), {});
+  const unread = approvedPeople().some(person => state.inbox.some(sign => sign.senderId === person.id && sign.at > (seen[person.id] || 0)));
+  $('map-badge').classList.toggle('hidden', !unread);
+  renderNotice();
+  notifySkins();
+}
+
+// One bubble per person, newest sign first. On the map the row starts with "My location", each bubble shows
+// whether that person shares a position (green ring), and a tap opens an unread sign or else centres the map on them.
+function fillStories(list, onMap) {
   list.replaceChildren();
   const seen = readJson(seenKey(), {});
   const item = node => { const wrap = create('div', 'story'); wrap.setAttribute('role', 'listitem'); wrap.append(node); return wrap; };
-  const invite = button('', () => showTab('contacts'), 'story-button story-invite');
-  const ring = create('span', 'story-ring');
-  ring.append(icon('userPlus'));
-  invite.append(ring, create('span', 'story-name', t('invite')));
-  list.append(item(invite));
+  const action = (name, iconName, onClick, extra = '') => {
+    const node = button('', onClick, `story-button story-invite ${extra}`.trim());
+    const ring = create('span', 'story-ring');
+    ring.append(icon(iconName));
+    node.append(ring, create('span', 'story-name', name));
+    return item(node);
+  };
+  if (onMap) list.append(action(t('myLocation'), 'pin', () => (demoMode ? setStatus(t('demoNoLocation')) : openBot()), 'story-share'));
+  else list.append(action(t('invite'), 'userPlus', () => showTab('contacts')));
   const people = approvedPeople().map(person => ({ person, last: state.inbox.find(sign => sign.senderId === person.id) }))
     .sort((a, b) => (b.last?.at || 0) - (a.last?.at || 0));
   for (const { person, last } of people) {
     const unread = Boolean(last && last.at > (seen[person.id] || 0));
-    const node = button('', () => openStory(person), unread ? 'story-button unread' : 'story-button');
-    node.setAttribute('aria-label', unread ? t('storyUnread', { name: person.name }) : person.name);
+    const point = onMap ? state.positions.find(position => position.ownerId === person.id) : null;
+    const open = () => (onMap && point && !unread ? focusPoint(point) : openStory(person));
+    const node = button('', open, `story-button${unread ? ' unread' : ''}${point ? ' live' : ''}`);
+    node.setAttribute('aria-label', unread ? t('storyUnread', { name: person.name })
+      : point ? t('seeOnMap', { name: person.name, time: elapsed(point.updatedAt) }) : person.name);
     const bubble = create('span', 'story-ring');
     bubble.append(avatar(person));
     if (last) {
@@ -432,8 +461,7 @@ function renderStories() {
     node.append(bubble, create('span', 'story-name', person.name));
     list.append(item(node));
   }
-  renderNotice();
-  notifySkins();
+  if (onMap) list.append(action(t('invite'), 'userPlus', () => showTab('contacts')));
 }
 
 function openStory(person) {
@@ -473,6 +501,9 @@ function openFirstUnreadStory() {
 }
 
 // The grid is built once (its images load and decode while the sheet is still closed); opening only marks the current emoji.
+const POPOUT_SHOW_MS = 320;
+let popoutPressedAt = -Infinity;
+
 function buildEmojiGrid() {
   const grid = $('emoji-grid');
   if (grid.childElementCount) return;
@@ -1268,11 +1299,19 @@ async function initialize() {
   showTab('signals');
   // Draw the signs screen at once; the circle fills in when the contacts arrive.
   renderSignals();
-  $('emoji-button').addEventListener('click', openEmojiPicker);
+  $('emoji-button').addEventListener('click', () => {
+    const wait = Math.max(0, POPOUT_SHOW_MS - (performance.now() - popoutPressedAt));
+    if (wait && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) window.setTimeout(openEmojiPicker, wait);
+    else openEmojiPicker();
+  });
   // The popout opens on mouse hover only: on a touch screen, hover sticks after a tap and kept its colour animation running behind the sheet.
+  // The popout opens on mouse hover and, on a touch screen, as soon as the finger presses the button;
+  // the picker then opens once the drawers are out, so the animation is seen.
   const popout = $('emoji-button').closest('.popout');
   $('emoji-button').addEventListener('pointerenter', event => { if (event.pointerType === 'mouse') popout.classList.add('is-open'); });
-  $('emoji-button').addEventListener('pointerleave', () => popout.classList.remove('is-open'));
+  $('emoji-button').addEventListener('pointerleave', event => { if (event.pointerType === 'mouse') popout.classList.remove('is-open'); });
+  $('emoji-button').addEventListener('pointerdown', event => { if (event.pointerType !== 'mouse') { popout.classList.add('is-open'); popoutPressedAt = performance.now(); } });
+  $('emoji-button').addEventListener('pointercancel', () => popout.classList.remove('is-open'));
   buildEmojiGrid();
   $('emoji-mini').addEventListener('click', openEmojiPicker);
   $('emoji-default').addEventListener('click', () => { state.signalEmoji = null; renderSendState(); closeDialog('emoji-modal'); });
