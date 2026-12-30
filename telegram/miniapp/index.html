@@ -49,10 +49,16 @@
         </section>
 
         <section id="signals-panel" class="panel" role="tabpanel" aria-labelledby="tab-signals">
+          <button id="skin-button" class="skin-button hidden" type="button"><span class="icon" data-icon="palette" aria-hidden="true"></span><span id="skin-name"></span></button>
+          <h1 class="skin-title skin-only" data-i18n="signsTitle">Signs</h1>
           <div id="stories" class="stories" role="list" data-i18n-aria="storiesLabel" aria-label="Signs from your circle"></div>
+          <button id="sign-notice" class="sign-notice skin-only hidden" type="button"></button>
+          <div class="sign-card">
           <div class="orbit-head">
             <h2 id="orbit-title" data-i18n="orbitAsk">All good?</h2>
+            <p id="orbit-for" class="orbit-for skin-only"></p>
           </div>
+          <p class="list-label skin-only" data-i18n="listFor">For</p>
           <div id="orbit" class="orbit">
             <div id="orbit-people" class="orbit-people"></div>
             <div class="orbit-center">
@@ -69,7 +75,9 @@
               </div>
             </div>
           </div>
+          </div>
           <div id="signal-extra" class="recipients recipients-wrap hidden"></div>
+          <div class="list-label list-label-sign skin-only"><span data-i18n="listSign">Sign</span><button id="emoji-mini" class="emoji-mini" type="button"></button></div>
           <div id="signal-phrases" class="sign-chips"></div>
           <p id="signal-note" class="signal-note" role="status"></p>
           <label class="seal-toggle">
@@ -86,6 +94,7 @@
           </div>
           <p id="rail-hint" class="sr-only" data-i18n="slideHint"></p>
           <p class="footnote" data-i18n="signalsFootnote"></p>
+          <div id="tgui-root" class="tgui-root hidden"></div>
         </section>
 
         <section id="contacts-panel" class="panel hidden" role="tabpanel" aria-labelledby="tab-contacts">
@@ -145,6 +154,16 @@
           <h2 id="emoji-title" data-i18n="emojiTitle">Emoji for this sign</h2>
           <div id="emoji-grid" class="emoji-grid"></div>
           <button id="emoji-default" class="text-action emoji-default" type="button" data-i18n="emojiDefault">Back to the default emoji</button>
+        </div>
+      </div>
+
+      <div id="skin-modal" class="signal-modal hidden" role="dialog" aria-modal="true" aria-labelledby="skin-title">
+        <div class="signal-dialog">
+          <span class="dialog-grabber" aria-hidden="true"></span>
+          <button class="icon-button signal-close" type="button" data-close data-i18n-aria="close" aria-label="Close"><span class="icon" data-icon="x" aria-hidden="true"></span></button>
+          <h2 id="skin-title" data-i18n="skinTitle">Style</h2>
+          <div id="skin-list" class="skin-list" role="radiogroup" aria-labelledby="skin-title"></div>
+          <div id="skin-theme" class="skin-theme" role="radiogroup" data-i18n-aria="skinTheme" aria-label="Appearance"></div>
         </div>
       </div>
 

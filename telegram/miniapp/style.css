@@ -535,6 +535,8 @@ button.person-row:active { transform: scale(.98); }
 
 /* ───────────── Signs: stories, circle, chips, slide to send ───────────── */
 
+/* Apple's emoji images, sized by the surrounding font size like the characters they replace. */
+.emoji-img { display: inline-block; width: 1em; height: 1em; vertical-align: -.14em; object-fit: contain; user-select: none; -webkit-user-drag: none; }
 .emoji { font-family: 'Apple Color Emoji', 'Segoe UI Emoji', 'Noto Color Emoji', sans-serif; font-weight: 400; line-height: 1; }
 
 .stories { display: flex; gap: 12px; overflow-x: auto; scrollbar-width: none; margin: 0 -18px; padding: 4px 18px 2px; }
@@ -976,3 +978,217 @@ button.person-row:active { transform: scale(.98); }
 }
 .story-item-emoji { font-size: 34px; }
 .story-item .icon { width: 18px; height: 18px; color: var(--lilac-ink); }
+
+/* ───────────── Demo styles: picker ───────────── */
+
+.skin-only { display: none; }
+.sign-card { display: contents; }
+.skin-button {
+  display: flex; align-items: center; gap: 6px; height: 32px; margin: 0 auto 10px; padding: 0 14px 0 11px; border: 0; border-radius: var(--r-pill);
+  background: var(--paper); color: var(--ink-2); font: inherit; font-size: 13px; font-weight: 700; box-shadow: var(--shadow-sm);
+}
+.skin-button.hidden { display: none; }
+.skin-button .icon { width: 16px; height: 16px; }
+
+.skin-list { display: grid; gap: 8px; }
+.skin-option {
+  display: flex; align-items: center; gap: 12px; width: 100%; min-height: 64px; padding: 10px 14px; border: 0; border-radius: var(--r-md);
+  background: var(--cream); text-align: start; color: var(--ink);
+}
+.skin-option[aria-checked='true'] { box-shadow: inset 0 0 0 2px var(--ink); }
+.skin-copy { flex: 1; display: grid; gap: 2px; }
+.skin-copy strong { font-size: var(--text-md); font-weight: 800; }
+.skin-copy small { font-size: var(--text-xs); color: var(--ink-3); font-weight: 600; line-height: 1.3; }
+.skin-swatch { flex: none; width: 36px; height: 36px; border-radius: 12px; }
+.skin-swatch-cozy { background: linear-gradient(135deg, #e6dbff 50%, #ffd86b 50%); }
+.skin-swatch-lampe { background: radial-gradient(circle, #f2a33a 0 26%, #fff 28% 60%, #f4f3f0 62%); box-shadow: inset 0 0 0 1px rgb(0 0 0 / .08); }
+.skin-swatch-liste { background: repeating-linear-gradient(#fff 0 8px, #ddd 8px 9px); box-shadow: inset 0 0 0 1px rgb(0 0 0 / .08); }
+.skin-swatch-tgui { background: linear-gradient(135deg, #2aabee, #229ed9); }
+.skin-tick { display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: var(--ink); color: var(--paper); opacity: 0; }
+.skin-tick .icon { width: 14px; height: 14px; }
+.skin-option[aria-checked='true'] .skin-tick { opacity: 1; }
+.skin-theme { display: flex; gap: 4px; margin-top: 14px; padding: 4px; border-radius: var(--r-pill); background: var(--cream); }
+.skin-theme-option { flex: 1; min-height: 40px; border: 0; border-radius: var(--r-pill); background: transparent; font-weight: 800; color: var(--ink-2); }
+.skin-theme-option[aria-checked='true'] { background: var(--paper); color: var(--ink); box-shadow: var(--shadow-sm); }
+
+/* ───────────── Demo styles: "Lamp" (Apple) ─────────────
+   World: a lamp left on so someone knows you got home. One accent, the lamp; everything else is ink on linen,
+   or light on night. System font, hierarchy from weight and opacity, translucent chrome, no decorative gradient. */
+
+#app.skin-apple {
+  --lamp: #f2a33a; --lamp-ink: #a85f00; --lamp-glow: rgb(242 163 58 / .22); --on-lamp: #1d1406;
+  --linen: #f4f3f0; --paper: #fff; --cream: var(--linen);
+  --ink: #1c1b19; --ink-2: rgb(28 27 25 / .62); --ink-3: rgb(28 27 25 / .44);
+  --fill: rgb(28 27 25 / .06); --hairline: rgb(28 27 25 / .1);
+  --lift: 0 0 0 .5px rgb(0 0 0 / .05), 0 1px 2px rgb(0 0 0 / .04), 0 10px 30px -12px rgb(60 40 10 / .16);
+  --mono-a: #b5bac4; --mono-b: #8e939d;
+  --glass-bg: rgb(255 255 255 / .72); --glass-edge: rgb(255 255 255 / .85);
+  --glass-shadow: inset 0 .5px 0 var(--glass-edge), 0 0 0 .5px var(--hairline), 0 8px 24px -10px rgb(0 0 0 / .18);
+  --focus: 0 0 0 2px var(--paper), 0 0 0 4px var(--lamp-ink);
+  font-family: -apple-system, 'SF Pro Text', system-ui, sans-serif; letter-spacing: -.01em; color: var(--ink);
+}
+#app.skin-apple.theme-night {
+  --lamp: #ffb547; --lamp-ink: #ffb547; --lamp-glow: rgb(255 181 71 / .2);
+  --linen: #000; --paper: #1c1c1e;
+  --ink: #f5f5f7; --ink-2: rgb(235 235 245 / .6); --ink-3: rgb(235 235 245 / .4);
+  --fill: rgb(120 120 128 / .24); --hairline: rgb(84 84 88 / .6);
+  --lift: 0 0 0 .5px rgb(255 255 255 / .06);
+  --mono-a: #6e727b; --mono-b: #4d5058;
+  --glass-bg: rgb(37 37 40 / .72); --glass-edge: rgb(255 255 255 / .1);
+  color-scheme: dark;
+}
+#app.skin-apple.view-signals { background: var(--linen); }
+#app.skin-apple .skin-button { background: var(--fill); color: var(--ink-2); box-shadow: none; font-weight: 600; }
+#app.skin-apple #signals-panel .avatar, #app.skin-apple .signal-modal .avatar {
+  background: linear-gradient(180deg, var(--mono-a), var(--mono-b)); color: #fff; font-weight: 600;
+}
+
+/* Stories: monograms, an amber dot beside an unread name (the ring is kept for "chosen"). */
+#app.skin-apple .stories { gap: 16px; }
+#app.skin-apple .story-button { width: 60px; }
+#app.skin-apple .story-ring, #app.skin-apple .story-button.unread .story-ring { width: 58px; height: 58px; padding: 0; box-shadow: none; }
+#app.skin-apple .story-ring .avatar { width: 58px; height: 58px; font-size: 22px; }
+#app.skin-apple .story-invite .story-ring { border: 0; background: var(--fill); color: var(--ink-2); }
+#app.skin-apple .story-emoji { background: var(--paper); box-shadow: 0 0 0 .5px var(--hairline), 0 2px 6px rgb(0 0 0 / .12); }
+#app.skin-apple .story-name { font-size: 12px; font-weight: 400; color: var(--ink-2); display: flex; align-items: center; justify-content: center; gap: 4px; }
+#app.skin-apple .story-button.unread .story-name { color: var(--ink); font-weight: 600; }
+#app.skin-apple .story-button.unread .story-name::before { content: ''; flex: none; width: 7px; height: 7px; border-radius: 50%; background: var(--lamp); }
+
+/* The sign card: people around the emoji, the phrase under them. */
+#app.skin-lampe .sign-card { display: flex; flex-direction: column; margin: 16px -2px 0; padding: 6px 0 20px; border-radius: 32px; background: var(--paper); box-shadow: var(--lift); }
+#app.skin-lampe .orbit { order: 1; --orbit: clamp(212px, 27dvh, 248px); margin: 0 auto; }
+#app.skin-lampe .orbit-head { order: 2; margin-top: 2px; padding: 0 16px; }
+#app.skin-lampe .orbit-head h2 { font-size: 24px; font-weight: 700; letter-spacing: -.025em; }
+#app.skin-lampe .orbit-for { display: block; margin-top: 3px; font-size: 15px; color: var(--ink-2); }
+#app.skin-apple .orbit::before { inset: 4%; border: .5px solid var(--hairline); }
+#app.skin-apple .orbit::after { inset: 25%; background: none; border: .5px solid var(--hairline); }
+#app.skin-apple .orbit-person .avatar { opacity: 1; box-shadow: 0 0 0 2px var(--paper); }
+#app.skin-apple .orbit-person[aria-pressed='true'] .avatar { box-shadow: 0 0 0 2px var(--paper), 0 0 0 4px var(--lamp); }
+#app.skin-apple .orbit-check { width: 20px; height: 20px; background: var(--lamp); color: var(--on-lamp); box-shadow: 0 0 0 2.5px var(--paper); }
+#app.skin-apple .orbit-check .icon { width: 12px; height: 12px; }
+#app.skin-apple .orbit-name { background: none; box-shadow: none; padding: 0; font-weight: 400; color: var(--ink-2); }
+#app.skin-apple .orbit-person[aria-pressed='true'] .orbit-name { color: var(--ink); font-weight: 600; }
+#app.skin-apple .orbit-invite { border: 0; background: var(--fill); }
+
+/* The centre: the emoji on a paper disc with the lamp's glow behind it. The popout drawers are left out. */
+#app.skin-apple .popout-drawer, #app.skin-apple .popout-corner { display: none; }
+#app.skin-apple .orbit-center::before { content: ''; position: absolute; inset: -24px; border-radius: 50%; background: radial-gradient(circle, var(--lamp-glow) 0, transparent 70%); pointer-events: none; }
+#app.skin-apple .popout-btn {
+  min-width: 96px; min-height: 96px; width: 96px; height: 96px; padding: 0; border-radius: 50%; background: var(--paper);
+  box-shadow: 0 0 0 .5px var(--hairline), 0 1px 2px rgb(0 0 0 / .05), 0 10px 30px -12px rgb(60 40 10 / .25);
+  transform: none !important; filter: none !important; -webkit-filter: none !important; transition: transform .1s ease-out;
+}
+#app.skin-apple .popout-btn:active { transform: scale(.97) !important; }
+#app.skin-apple .popout-text { font-size: 50px; transform: none !important; filter: none !important; -webkit-filter: none !important; }
+
+/* Phrases, encryption, note */
+#app.skin-apple .sign-chip { min-height: 40px; padding: 0 14px 0 11px; background: var(--fill); box-shadow: none; color: var(--ink); font-size: 15px; font-weight: 500; }
+#app.skin-apple .sign-chip .emoji { font-size: 17px; }
+#app.skin-apple .sign-chip[aria-pressed='true'] { background: var(--ink); color: var(--linen); box-shadow: none; }
+#app.skin-apple .sign-chip:active { transform: scale(.97); }
+#app.skin-apple #signals-panel .signal-note { font-size: 13px; color: var(--ink-2); text-align: center; font-weight: 400; }
+#app.skin-lampe .seal-toggle { background: none; font-size: 13px; font-weight: 400; color: var(--ink-2); padding: 0 4px 0 8px; }
+#app.skin-lampe .seal-toggle:has(input:checked) { background: none; color: var(--ink); }
+#app.skin-apple .seal-toggle .icon { color: var(--ink-2); width: 15px; height: 15px; }
+#app.skin-apple .seal-toggle .switch { background: var(--fill); box-shadow: none; }
+#app.skin-apple .seal-toggle:has(input:checked) .switch { background: var(--lamp); }
+#app.skin-apple .footnote { color: var(--ink-3); font-weight: 400; }
+
+/* Slide to send, after the iPhone lock screen. */
+#app.skin-apple .send-rail { --thumb: 56px; height: 64px; background: var(--fill); box-shadow: none; }
+#app.skin-apple .rail-fill { background: var(--lamp-glow); }
+#app.skin-apple .rail-thumb { background: var(--paper); color: var(--ink); box-shadow: 0 1px 3px rgb(0 0 0 / .12), 0 6px 16px -6px rgb(0 0 0 / .3); }
+#app.skin-apple .send-rail:not(.ready) .rail-thumb { background: var(--paper); color: var(--ink-3); box-shadow: 0 1px 3px rgb(0 0 0 / .08); }
+#app.skin-apple .rail-label {
+  font-size: 17px; font-weight: 500; letter-spacing: -.01em; color: transparent;
+  background: linear-gradient(90deg, var(--ink-3) 0%, var(--ink-3) 30%, var(--ink) 48%, var(--ink-3) 66%, var(--ink-3) 100%) 0 0 / 200% 100%;
+  -webkit-background-clip: text; background-clip: text; animation: apple-shimmer 2.6s linear infinite;
+}
+#app.skin-apple .send-rail:not(.ready) .rail-label { animation: none; background: none; color: var(--ink-3); }
+@keyframes apple-shimmer { from { background-position: 100% 0; } to { background-position: -100% 0; } }
+@media (prefers-reduced-motion: reduce) { #app.skin-apple .rail-label { animation: none; } }
+
+/* Tab bar: floating glass, icon over label, the current tab in the lamp's colour. */
+#app.skin-apple .tabs { background: var(--glass-bg); box-shadow: var(--glass-shadow); padding: 4px; }
+#app.skin-apple .tab { flex-direction: column; gap: 2px; min-height: 54px; font-size: 11px; font-weight: 600; color: var(--ink); }
+#app.skin-apple .tab .icon { width: 24px; height: 24px; }
+#app.skin-apple .tab.active { background: var(--fill); color: var(--lamp-ink); box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
+
+/* Hold and sent: dim to focus; a paper ball with an amber ring; a paper disc glowing like a lamp. */
+#app.skin-apple .send-veil { background: rgb(0 0 0 / .16); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
+#app.skin-apple.theme-night .send-veil { background: rgb(0 0 0 / .5); }
+#app.skin-apple .send-ball { background: var(--paper); color: var(--lamp); box-shadow: 0 10px 30px -8px rgb(0 0 0 / .35); }
+#app.skin-apple .send-ball.holding { background: conic-gradient(var(--lamp) var(--p), var(--fill) 0); }
+#app.skin-apple .ball-core { background: var(--paper); color: var(--lamp); }
+#app.skin-apple .ball-wave { box-shadow: 0 0 0 1px var(--lamp-glow), 0 0 50px 14px var(--lamp-glow); }
+#app.skin-apple .send-ball.grown { background: var(--paper); box-shadow: 0 0 0 .5px var(--hairline), 0 30px 80px -24px rgb(60 40 10 / .4), 0 0 90px 10px var(--lamp-glow); }
+#app.skin-apple .send-ball.grown .ball-emoji { filter: drop-shadow(0 8px 12px rgb(0 0 0 / .18)); }
+#app.skin-apple .send-ball.grown .ball-text { color: var(--ink); font-size: 20px; font-weight: 700; letter-spacing: -.02em; text-shadow: none; }
+#app.skin-apple .send-ball.grown.failed { background: var(--paper); }
+#app.skin-apple .send-ball.grown.failed .ball-text { color: var(--coral); }
+
+/* Sheets */
+#app.skin-apple .signal-dialog { background: var(--paper); color: var(--ink); }
+#app.skin-apple .signal-dialog h2 { font-weight: 700; letter-spacing: -.025em; }
+#app.skin-apple .emoji-choice { background: var(--fill); }
+#app.skin-apple .emoji-choice[aria-pressed='true'] { box-shadow: inset 0 0 0 2px var(--lamp); }
+#app.skin-apple .story-item { background: var(--fill); }
+#app.skin-apple .skin-option, #app.skin-apple .skin-theme { background: var(--fill); }
+#app.skin-apple .skin-theme-option[aria-checked='true'] { background: var(--paper); color: var(--ink); }
+#app.skin-apple .icon-button { background: var(--fill); color: var(--ink); box-shadow: none; }
+
+/* ───────────── Demo styles: "Lamp · list" ───────────── */
+
+#app.skin-liste .skin-title { display: block; margin: 4px 2px 0; font-size: 34px; font-weight: 700; letter-spacing: -.025em; line-height: 41px; }
+#app.skin-liste .stories, #app.skin-liste .orbit-head, #app.skin-liste .orbit-center { display: none; }
+#app.skin-liste .sign-notice {
+  display: flex; align-items: center; gap: 12px; width: 100%; min-height: 64px; margin-top: 12px; padding: 10px 14px; border: 0; border-radius: 22px;
+  background: var(--paper); box-shadow: var(--lift); color: var(--ink); text-align: start;
+}
+#app.skin-liste .sign-notice.hidden { display: none; }
+#app.skin-liste .sign-notice .avatar { width: 40px; height: 40px; font-size: 16px; }
+#app.skin-liste .notice-copy { flex: 1; min-width: 0; display: grid; }
+#app.skin-liste .notice-copy strong { font-size: 15px; font-weight: 600; }
+#app.skin-liste .notice-line { font-size: 14px; color: var(--ink-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#app.skin-liste .sign-notice time { align-self: flex-start; margin-top: 2px; font-size: 13px; color: var(--ink-3); }
+#app.skin-liste .sign-notice.unread time::after { content: ''; display: inline-block; width: 8px; height: 8px; margin-inline-start: 6px; border-radius: 50%; background: var(--lamp); vertical-align: 1px; }
+#app.skin-liste .list-label { display: flex; align-items: center; justify-content: space-between; margin: 20px 16px 8px; font-size: 13px; color: var(--ink-2); text-transform: uppercase; letter-spacing: .02em; }
+#app.skin-liste .emoji-mini {
+  display: flex; align-items: center; gap: 6px; height: 30px; padding: 0 10px; border: 0; border-radius: 15px; background: var(--fill);
+  font-size: 18px; text-transform: none; color: var(--ink);
+}
+#app.skin-liste .orbit { width: auto; aspect-ratio: auto; margin: 0 -18px; --av: 54px; }
+#app.skin-liste .orbit::before, #app.skin-liste .orbit::after { display: none; }
+#app.skin-liste .orbit-people { display: flex; gap: 18px; overflow-x: auto; scrollbar-width: none; padding: 4px 20px 4px; }
+#app.skin-liste .orbit-people::-webkit-scrollbar { display: none; }
+#app.skin-liste .orbit-person { position: relative; left: auto; top: auto; flex: none; width: 56px; height: auto; margin: 0; padding: 0; transform: none; display: flex; flex-direction: column; align-items: center; gap: 6px; border-radius: 0; }
+#app.skin-liste .orbit-person .avatar { width: 54px; height: 54px; font-size: 21px; flex: none; }
+#app.skin-liste .orbit-person .orbit-check { top: 36px; bottom: auto; inset-inline-end: -1px; }
+#app.skin-liste .orbit-name { position: static; transform: none; max-width: 64px; font-size: 12px; }
+#app.skin-liste .sign-chips { flex-direction: column; gap: 0; margin: 0; padding: 0; overflow: hidden; border-radius: 26px; background: var(--paper); box-shadow: var(--lift); }
+#app.skin-liste .sign-chip { position: relative; width: 100%; min-height: 46px; gap: 12px; padding: 0 16px; border-radius: 0; background: none; color: var(--ink); font-size: 17px; font-weight: 400; justify-content: flex-start; }
+#app.skin-liste .sign-chip .emoji { width: 26px; font-size: 21px; text-align: center; }
+#app.skin-liste .sign-chip + .sign-chip::before { content: ''; position: absolute; top: 0; inset-inline-start: 54px; inset-inline-end: 0; border-top: .5px solid var(--hairline); }
+#app.skin-liste .sign-chip[aria-pressed='true'] { background: none; color: var(--ink); font-weight: 600; }
+#app.skin-liste .sign-chip[aria-pressed='true']::after {
+  content: ''; margin-inline-start: auto; width: 18px; height: 18px; background: var(--lamp-ink);
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E") center / contain no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+#app.skin-liste .sign-chip:active { transform: none; background: var(--fill); }
+#app.skin-liste .seal-toggle { width: 100%; min-height: 48px; margin: 14px 0 0; padding: 0 12px 0 16px; gap: 12px; border-radius: 26px; background: var(--paper); box-shadow: var(--lift); font-size: 17px; font-weight: 400; color: var(--ink); }
+#app.skin-liste .seal-toggle:has(input:checked) { background: var(--paper); color: var(--ink); }
+#app.skin-liste .seal-toggle .icon { width: 19px; height: 19px; }
+#app.skin-liste .seal-toggle .switch { margin-inline-start: auto; width: 51px; height: 31px; }
+#app.skin-liste .seal-toggle .switch::after { width: 27px; height: 27px; }
+#app.skin-liste .seal-toggle:has(input:checked) .switch::after { transform: translateX(20px); }
+[dir='rtl'] #app.skin-liste .seal-toggle:has(input:checked) .switch::after { transform: translateX(-20px); }
+#app.skin-liste #signals-panel .signal-note { margin-top: 10px; }
+
+/* ───────────── Demo styles: TelegramUI ───────────── */
+#app.skin-tgui #signals-panel > :not(#tgui-root) { display: none !important; }
+#app.skin-tgui.view-signals .sheet { padding: 0; width: 100%; }
+#app.skin-tgui.view-signals { background: #efeff4; }
+#app.skin-tgui.theme-night.view-signals { background: #0f0f0f; }
+.tgui-root { min-height: 100%; }
+#app.tgui-modal-open .tabs { opacity: 0; pointer-events: none; transition: opacity .2s ease; }

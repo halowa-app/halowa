@@ -6,7 +6,7 @@ import './style.css';
 import { demoCall, demoInbox, demoMode } from './demo.js';
 import { currentLanguage, loadLanguage, t, translateDocument } from './i18n.js';
 import { receiveLocations, receiveSigns, registerDevice, sealLocation, sealSign } from './secure.js';
-import { KIND_EMOJI, SIGN_EMOJI, SIGNAL_KINDS } from './signs.js';
+import { KIND_EMOJI, SIGN_EMOJI, SIGNAL_KINDS, emojiFile } from './signs.js';
 
 maplibregl.setWorkerUrl(mapWorkerUrl);
 
@@ -42,6 +42,7 @@ const ICONS = {
   eye: '<path d="M2.06 12.35a1 1 0 0 1 0-.7 10.75 10.75 0 0 1 19.88 0 1 1 0 0 1 0 .7 10.75 10.75 0 0 1-19.88 0"/><circle cx="12" cy="12" r="3"/>',
   eyeOff: '<path d="M10.73 5.08A10.43 10.43 0 0 1 12 5c4.65 0 8.6 2.97 9.94 6.65a1 1 0 0 1 0 .7 10.75 10.75 0 0 1-1.44 2.49"/><path d="M14.08 14.16a3 3 0 0 1-4.24-4.24"/><path d="M17.48 17.5a10.75 10.75 0 0 1-15.42-5.15 1 1 0 0 1 0-.7 10.75 10.75 0 0 1 4.45-5.14"/><path d="m2 2 20 20"/>',
   chevron: '<path d="m9 18 6-6-6-6"/>',
+  palette: '<path d="M12 22a10 10 0 1 1 10-10c0 2.2-1.8 3.5-4 3.5h-1.6a1.9 1.9 0 0 0-1.3 3.3c.5.5.6 1.4.1 2a2 2 0 0 1-1.6.7z"/><circle cx="7.5" cy="11" r="1.2"/><circle cx="10.5" cy="6.8" r="1.2"/><circle cx="15.5" cy="7.5" r="1.2"/>',
 };
 
 function iconSvg(name) {
@@ -73,6 +74,23 @@ function call(name, input = {}) {
     if (!webApp?.initData || !webApp?.Serverless?.call) return reject(new Error(t('openFromTelegram')));
     webApp.Serverless.call(name, input, (error, result) => error ? reject(new Error(error.message || t('connectionError'))) : resolve(result));
   });
+}
+
+// An emoji as Apple's image, with the character kept as alt text (copy, screen readers, a failed load).
+function emojiImg(emoji) {
+  const img = document.createElement('img');
+  img.className = 'emoji-img';
+  img.alt = emoji;
+  img.draggable = false;
+  img.decoding = 'async';
+  img.addEventListener('error', () => img.replaceWith(document.createTextNode(emoji)), { once: true });
+  img.src = emojiFile(emoji);
+  return img;
+}
+function emojiNode(emoji, className = 'emoji') {
+  const node = create('span', className);
+  node.append(emojiImg(emoji));
+  return node;
 }
 
 function initials(name) {
@@ -347,7 +365,7 @@ function renderSignals() {
   for (const kind of SIGNAL_KINDS) {
     const chip = button('', () => { state.signalKind = kind; haptic('step'); renderSendState(); }, 'sign-chip');
     chip.dataset.kind = kind;
-    const emoji = create('span', 'emoji', KIND_EMOJI[kind]);
+    const emoji = emojiNode(KIND_EMOJI[kind]);
     emoji.setAttribute('aria-hidden', 'true');
     chip.append(emoji, create('span', '', shortPhrase(kind)));
     chips.append(chip);
@@ -367,7 +385,10 @@ function renderSendState() {
     node.setAttribute('aria-pressed', String(state.signalRecipients.has(Number(node.dataset.id))));
   }
   $('orbit-title').textContent = kind ? phraseOf(kind) : t('orbitAsk');
-  $('orbit-emoji').textContent = currentEmoji();
+  if ($('orbit-emoji').dataset.emoji !== currentEmoji()) {
+    $('orbit-emoji').dataset.emoji = currentEmoji();
+    $('orbit-emoji').replaceChildren(emojiImg(currentEmoji()));
+  }
   $('emoji-button').setAttribute('aria-label', t('changeEmoji', { emoji: currentEmoji() }));
   $('popout-top').textContent = kind ? shortPhrase(kind) : t('pickSign');
   $('popout-bottom').textContent = ids.length ? listOf(ids) : t('pickPeopleShort');
@@ -375,6 +396,13 @@ function renderSendState() {
   $('send-rail').classList.toggle('ready', ready);
   $('rail-label').textContent = !kind ? t('pickSign') : !ids.length ? t('pickPeopleShort') : t('slideToSend');
   $('rail-thumb').setAttribute('aria-disabled', String(!ready));
+  $('orbit-for').textContent = ids.length ? t('forNames', { names: listOf(ids) }) : t('pickPeopleShort');
+  if ($('emoji-mini').dataset.emoji !== currentEmoji()) {
+    $('emoji-mini').dataset.emoji = currentEmoji();
+    $('emoji-mini').replaceChildren(emojiImg(currentEmoji()));
+  }
+  $('emoji-mini').setAttribute('aria-label', t('changeEmoji', { emoji: currentEmoji() }));
+  notifySkins();
 }
 
 // Stories: one bubble per person, a lilac ring while an encrypted sign from them is unread.
@@ -397,13 +425,15 @@ function renderStories() {
     const bubble = create('span', 'story-ring');
     bubble.append(avatar(person));
     if (last) {
-      const badge = create('span', 'story-emoji emoji', last.emoji || KIND_EMOJI[last.kind]);
+      const badge = emojiNode(last.emoji || KIND_EMOJI[last.kind], 'story-emoji emoji');
       badge.setAttribute('aria-hidden', 'true');
       bubble.append(badge);
     }
     node.append(bubble, create('span', 'story-name', person.name));
     list.append(item(node));
   }
+  renderNotice();
+  notifySkins();
 }
 
 function openStory(person) {
@@ -416,7 +446,7 @@ function openStory(person) {
   if (!signs.length) list.append(create('p', 'empty', t('noSignYet')));
   for (const sign of signs) {
     const row = create('div', 'story-item');
-    const emoji = create('span', 'story-item-emoji emoji', sign.emoji || KIND_EMOJI[sign.kind]);
+    const emoji = emojiNode(sign.emoji || KIND_EMOJI[sign.kind], 'story-item-emoji emoji');
     emoji.setAttribute('aria-hidden', 'true');
     const copy = create('span', 'inbox-copy');
     copy.append(create('strong', '', phraseOf(sign.kind)), create('span', '', elapsed(sign.at)));
@@ -453,7 +483,7 @@ function openEmojiPicker() {
       renderSendState();
       closeDialog('emoji-modal');
     }, 'emoji-choice emoji');
-    node.textContent = emoji;
+    node.append(emojiImg(emoji));
     node.setAttribute('aria-pressed', String(emoji === currentEmoji()));
     grid.append(node);
   }
@@ -550,13 +580,169 @@ function heartbeat(ball) {
       navigator.vibrate?.([40, 90, 22]);
     }
   } catch { /* Haptics are optional on unsupported devices. */ }
-  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  if (!ball || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
   ball.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.15)', offset: 0.3 }, { transform: 'scale(1)', offset: 0.5 },
     { transform: 'scale(1.07)', offset: 0.68 }, { transform: 'scale(1)' }], { duration: 380, easing: 'ease-out' });
 }
 
 // Slide to send, then hold: at the end of the rail the bar closes into a ball under the finger,
 // the ball beats twice while its ring fills, then flies to the emoji, grows, and fades away.
+// ───────────── Demo styles ─────────────
+// The demo can show the signs screen in several styles so they can be compared on a phone:
+// "cozy" (the current design), two Apple-style skins over the same DOM, and a version built only from
+// Telegram's own components (TelegramUI, React, loaded on demand). Real users always get "cozy".
+const SKINS = ['cozy', 'lampe', 'liste', 'tgui'];
+const THEMES = ['auto', 'day', 'night'];
+const skinListeners = new Set();
+const notifySkins = () => { for (const listener of skinListeners) listener(); };
+let skin = 'cozy';
+let skinTheme = 'auto';
+let tguiApp = null;
+
+const systemNight = () => (webApp?.colorScheme ? webApp.colorScheme === 'dark' : window.matchMedia('(prefers-color-scheme: dark)').matches);
+const isNight = () => skinTheme === 'night' || (skinTheme === 'auto' && systemNight());
+
+// What the TelegramUI screen needs from the app: the same state, texts and send path as the other styles.
+const signsApi = {
+  t, phraseOf, shortPhrase, listOf, elapsed, emojiFile,
+  kinds: SIGNAL_KINDS, kindEmoji: KIND_EMOJI, signEmoji: SIGN_EMOJI, demoMode,
+  people: () => approvedPeople(),
+  inbox: () => state.inbox,
+  seen: () => readJson(seenKey(), {}),
+  markSeen(personId) {
+    const sign = state.inbox.find(item => item.senderId === personId);
+    if (!sign) return;
+    const seen = readJson(seenKey(), {});
+    seen[personId] = sign.at;
+    localStorage.setItem(seenKey(), JSON.stringify(seen));
+    renderStories();
+  },
+  selection: () => ({ kind: state.signalKind, emoji: currentEmoji(), customEmoji: state.signalEmoji, recipients: [...state.signalRecipients], sealed: state.signalMode === 'sealed' }),
+  setKind(kind) { state.signalKind = kind; haptic('step'); renderSendState(); },
+  setEmoji(emoji) { state.signalEmoji = state.signalKind && emoji === KIND_EMOJI[state.signalKind] ? null : emoji; haptic('step'); renderSendState(); },
+  toggleRecipient,
+  setSealed(on) {
+    state.signalMode = on ? 'sealed' : 'plain';
+    localStorage.setItem('halo.signalMode', state.signalMode);
+    $('encrypt-signs').checked = on;
+    $('signal-note').textContent = defaultNote();
+    haptic('step');
+    notifySkins();
+  },
+  note: () => $('signal-note').textContent,
+  haptic,
+  heartbeat: () => heartbeat(null),
+  // Sends the current sign; on success the emoji and the sign reset and the people are remembered, as in the rail.
+  async send() {
+    const kind = state.signalKind;
+    const emoji = currentEmoji();
+    const reached = await sendSign(kind, emoji);
+    if (reached.length) {
+      haptic('success');
+      state.signalKind = null;
+      state.signalEmoji = null;
+      if (!demoMode) localStorage.setItem(recipientsKey(), JSON.stringify([...state.signalRecipients]));
+    }
+    renderSendState();
+    return { reached, emoji, names: reached.length ? listOf(reached) : '', note: $('signal-note').textContent };
+  },
+  openSkinPicker: () => openSkinPicker(),
+  skinName: () => $('skin-name').textContent,
+  subscribe(listener) { skinListeners.add(listener); return () => skinListeners.delete(listener); },
+  appearance: () => (isNight() ? 'dark' : 'light'),
+  platform: () => (/^(ios|macos)$/.test(webApp?.platform || '') || !webApp?.platform || webApp.platform === 'unknown' ? 'ios' : 'base'),
+};
+
+async function applySkin(next = skin, theme = skinTheme) {
+  skin = SKINS.includes(next) ? next : 'cozy';
+  skinTheme = THEMES.includes(theme) ? theme : 'auto';
+  const app = $('app');
+  for (const name of SKINS) app.classList.toggle(`skin-${name}`, skin === name);
+  app.classList.toggle('skin-apple', skin === 'lampe' || skin === 'liste');
+  app.classList.toggle('theme-night', skin !== 'cozy' && isNight());
+  $('tgui-root').classList.toggle('hidden', skin !== 'tgui');
+  if (demoMode) {
+    localStorage.setItem('halo.demoSkin', skin);
+    localStorage.setItem('halo.demoTheme', skinTheme);
+  }
+  const key = skin[0].toUpperCase() + skin.slice(1);
+  $('skin-name').textContent = `${t('skinTitle')} · ${t(`skin${key}`)}`;
+  renderSkinPicker();
+  renderSendState();
+  renderStories();
+  if (skin === 'tgui') {
+    if (!tguiApp) {
+      const { mountSignsTgui } = await import('./tgui/signs-tgui.jsx');
+      if (skin !== 'tgui') return;
+      tguiApp = mountSignsTgui($('tgui-root'), signsApi);
+    }
+    notifySkins();
+  } else if (tguiApp) {
+    tguiApp.unmount();
+    tguiApp = null;
+  }
+}
+
+function renderSkinPicker() {
+  const list = $('skin-list');
+  list.replaceChildren();
+  for (const name of SKINS) {
+    const key = name[0].toUpperCase() + name.slice(1);
+    const option = button('', () => { haptic('step'); applySkin(name, skinTheme); }, 'skin-option');
+    option.setAttribute('role', 'radio');
+    option.setAttribute('aria-checked', String(skin === name));
+    const copy = create('span', 'skin-copy');
+    copy.append(create('strong', '', t(`skin${key}`)), create('small', '', t(`skin${key}Hint`)));
+    const tick = create('span', 'skin-tick');
+    tick.append(icon('check'));
+    option.append(create('span', `skin-swatch skin-swatch-${name}`), copy, tick);
+    list.append(option);
+  }
+  const themes = $('skin-theme');
+  themes.replaceChildren();
+  themes.classList.toggle('hidden', skin === 'cozy');
+  for (const name of THEMES) {
+    const key = `theme${name[0].toUpperCase()}${name.slice(1)}`;
+    const option = button(t(key), () => { haptic('step'); applySkin(skin, name); }, 'skin-theme-option');
+    option.setAttribute('role', 'radio');
+    option.setAttribute('aria-checked', String(skinTheme === name));
+    themes.append(option);
+  }
+}
+
+function openSkinPicker() {
+  renderSkinPicker();
+  openDialog('skin-modal');
+}
+
+function initializeSkins() {
+  if (!demoMode) return;
+  const params = new URLSearchParams(window.location.search);
+  $('skin-button').classList.remove('hidden');
+  $('skin-button').addEventListener('click', openSkinPicker);
+  $('skin-modal').addEventListener('click', event => { if (event.target === $('skin-modal') || event.target.closest('[data-close]')) closeDialog('skin-modal'); });
+  window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => applySkin());
+  webApp?.onEvent?.('themeChanged', () => applySkin());
+  applySkin(params.get('skin') || localStorage.getItem('halo.demoSkin') || 'cozy', params.get('theme') || localStorage.getItem('halo.demoTheme') || 'auto');
+}
+
+// The list style replaces the stories with the latest sign received, like a notification.
+function renderNotice() {
+  const notice = $('sign-notice');
+  const sign = state.inbox[0];
+  const person = sign && approvedPeople().find(contact => contact.id === sign.senderId);
+  notice.classList.toggle('hidden', !person);
+  if (!person) return;
+  const copy = create('span', 'notice-copy');
+  const line = create('span', 'notice-line');
+  line.append(emojiNode(sign.emoji || KIND_EMOJI[sign.kind]), document.createTextNode(` ${shortPhrase(sign.kind)}`));
+  copy.append(create('strong', '', person.name), line);
+  const seen = readJson(seenKey(), {});
+  notice.classList.toggle('unread', sign.at > (seen[person.id] || 0));
+  notice.replaceChildren(avatar(person), copy, create('time', '', elapsed(sign.at)));
+  notice.onclick = () => openStory(person);
+}
+
 const HOLD_MS = 2600;
 const BEATS = [650, 1650];
 const BALL = 96;
@@ -712,7 +898,7 @@ function initializeRail() {
     ball.classList.remove('holding', 'morph', 'back');
     ball.classList.add('grown');
     circle(cx, cy, size);
-    ballEmoji.textContent = emoji;
+    ballEmoji.replaceChildren(emojiImg(emoji));
     ballText.textContent = t('signSending');
 
     veil.classList.remove('hidden');
@@ -1068,11 +1254,12 @@ async function initialize() {
   // Draw the signs screen at once; the circle fills in when the contacts arrive.
   renderSignals();
   $('emoji-button').addEventListener('click', openEmojiPicker);
+  $('emoji-mini').addEventListener('click', openEmojiPicker);
   $('emoji-default').addEventListener('click', () => { state.signalEmoji = null; renderSendState(); closeDialog('emoji-modal'); });
   for (const id of ['emoji-modal', 'story-modal']) {
     $(id).addEventListener('click', event => { if (event.target === $(id) || event.target.closest('[data-close]')) closeDialog(id); });
   }
-  document.addEventListener('keydown', event => { if (event.key === 'Escape') { closeDialog('emoji-modal'); closeDialog('story-modal'); } });
+  document.addEventListener('keydown', event => { if (event.key === 'Escape') { closeDialog('emoji-modal'); closeDialog('story-modal'); closeDialog('skin-modal'); } });
   $('encrypt-signs').addEventListener('change', event => {
     state.signalMode = event.target.checked ? 'sealed' : 'plain';
     localStorage.setItem('halo.signalMode', state.signalMode);
@@ -1083,6 +1270,7 @@ async function initialize() {
     input.addEventListener('change', () => { if (input.checked) chooseLocationMode(input.value); });
   }
   initializeRail();
+  initializeSkins();
   $('copy-id').addEventListener('click', async () => {
     try { await navigator.clipboard.writeText(String(state.self.id)); setStatus(t('idCopied')); haptic('success'); }
     catch { setStatus(t('copyFailed'), true); }
