@@ -8,7 +8,7 @@ import { AppRoot, Banner, Cell, Chip, IconButton, List, Modal, Section, Snackbar
 import '@telegram-apps/telegram-ui/dist/styles.css';
 
 const HOLD_MS = 1400;
-const BEATS = [450, 1000];
+const BEATS = [350, 875, HOLD_MS];
 
 // TelegramUI follows the Telegram theme; here its colours and font follow Halo's instead.
 const THEME = {
@@ -64,13 +64,12 @@ function HoldButton({ api, ready, label, onSent }) {
   };
   const start = () => {
     if (!ready || sending || hold.current) return;
-    api.haptic('start');
     const state = { raf: 0, beat: 0, at: performance.now() };
     hold.current = state;
     const tick = now => {
       if (hold.current !== state) return;
       const held = now - state.at;
-      while (state.beat < BEATS.length && held >= BEATS[state.beat]) { api.heartbeat(); state.beat += 1; }
+      while (state.beat < BEATS.length && held >= BEATS[state.beat]) { api.heartbeat(state.beat === BEATS.length - 1); state.beat += 1; }
       setProgress(Math.min(1, held / HOLD_MS));
       if (held >= HOLD_MS) {
         hold.current = null;

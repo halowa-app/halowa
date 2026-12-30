@@ -10,7 +10,7 @@ import {
 import '@telegram-apps/telegram-ui/dist/styles.css';
 
 const HOLD_MS = 2600;
-const BEATS = [650, 1650];
+const BEATS = [650, 1625, HOLD_MS];
 
 function Emoji({ api, emoji, size = 28 }) {
   return <img src={api.emojiFile(emoji)} alt={emoji} width={size} height={size} draggable={false} style={{ display: 'block', objectFit: 'contain' }} />;
@@ -47,7 +47,6 @@ function SendControl({ api, ready, onSent }) {
 
   const startHold = () => {
     if (hold.current) return;
-    api.haptic('start');
     setHolding(true);
     const startedAt = performance.now();
     const state = { raf: 0, beat: 0 };
@@ -55,7 +54,7 @@ function SendControl({ api, ready, onSent }) {
     const tick = now => {
       if (hold.current !== state) return;
       const held = now - startedAt;
-      while (state.beat < BEATS.length && held >= BEATS[state.beat]) { api.heartbeat(); state.beat += 1; }
+      while (state.beat < BEATS.length && held >= BEATS[state.beat]) { api.heartbeat(state.beat === BEATS.length - 1); state.beat += 1; }
       setProgress(Math.min(100, (held / HOLD_MS) * 100));
       if (held >= HOLD_MS) {
         hold.current = null;

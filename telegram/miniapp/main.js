@@ -1,7 +1,7 @@
 import * as maplibregl from 'maplibre-gl';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import mapWorkerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url';
-import '@fontsource-variable/nunito';
+import '@fontsource-variable/inter';
 import './style.css';
 import { demoCall, demoInbox, demoMode } from './demo.js';
 import { currentLanguage, loadLanguage, t, translateDocument } from './i18n.js';
@@ -347,7 +347,7 @@ function renderSignals() {
   orbit.replaceChildren();
   const shown = people.slice(0, ORBIT_MAX);
   const named = shown.length <= 6;
-  $('orbit').style.setProperty('--av', `${shown.length <= 6 ? 52 : shown.length <= 9 ? 44 : 38}px`);
+  $('orbit').style.setProperty('--av-max', `${shown.length <= 6 ? 52 : shown.length <= 9 ? 44 : 38}px`);
   $('orbit').classList.toggle('named', named);
   shown.forEach((person, index) => orbit.append(orbitPerson(person, index, shown.length, named)));
   if (!people.length) {
@@ -576,15 +576,16 @@ function haptic(kind) {
   } catch { /* Haptics are optional on unsupported devices. */ }
 }
 
-// One heartbeat: a strong beat, then a softer one 120 ms later, felt and seen on the ball.
-function heartbeat(ball) {
+// One heartbeat in two strokes, like a heart: a strong beat, then a softer one 120 ms later, felt and seen on the ball.
+// The last one, which sends the sign, is the strongest: two heavy strokes.
+function heartbeat(ball, last = false) {
   try {
     const feedback = webApp?.HapticFeedback;
     if (feedback) {
       feedback.impactOccurred('heavy');
-      window.setTimeout(() => feedback.impactOccurred('medium'), 120);
+      window.setTimeout(() => feedback.impactOccurred(last ? 'heavy' : 'medium'), 120);
     } else {
-      navigator.vibrate?.([40, 90, 22]);
+      navigator.vibrate?.(last ? [50, 80, 50] : [40, 90, 22]);
     }
   } catch { /* Haptics are optional on unsupported devices. */ }
   if (!ball || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
@@ -593,7 +594,7 @@ function heartbeat(ball) {
 }
 
 // Slide to send, then hold: at the end of the rail the bar closes into a ball under the finger,
-// the ball beats twice while its ring fills, then flies to the emoji, grows, and fades away.
+// the ball beats three times while its ring fills (the third beat sends), then flies to the emoji, grows, and fades away.
 // ───────────── Demo styles ─────────────
 // The demo can show the signs screen in several styles so they can be compared on a phone:
 // "cozy" (the current design), two Apple-style skins over the same DOM, and a version built only from
@@ -644,14 +645,13 @@ const signsApi = {
   },
   note: () => $('signal-note').textContent,
   haptic,
-  heartbeat: () => heartbeat(null),
+  heartbeat: last => heartbeat(null, last),
   // Sends the current sign; on success the emoji and the sign reset and the people are remembered, as in the rail.
   async send() {
     const kind = state.signalKind;
     const emoji = currentEmoji();
     const reached = await sendSign(kind, emoji);
     if (reached.length) {
-      haptic('success');
       state.signalKind = null;
       state.signalEmoji = null;
       if (!demoMode) localStorage.setItem(recipientsKey(), JSON.stringify([...state.signalRecipients]));
@@ -757,7 +757,8 @@ function renderNotice() {
 }
 
 const HOLD_MS = 2600;
-const BEATS = [650, 1650];
+// Three heartbeats while the ring fills; the third lands as the ring closes and is the one that sends.
+const BEATS = [650, 1625, HOLD_MS];
 const BALL = 96;
 
 function initializeRail() {
@@ -797,7 +798,7 @@ function initializeRail() {
   const tick = now => {
     if (phase !== 'ball') return;
     const held = now - startedAt;
-    while (beat < BEATS.length && held >= BEATS[beat]) { heartbeat(ball); beat += 1; }
+    while (beat < BEATS.length && held >= BEATS[beat]) { heartbeat(ball, beat === BEATS.length - 1); beat += 1; }
     ball.style.setProperty('--p', `${Math.min(100, (held / HOLD_MS) * 100)}%`);
     if (held >= HOLD_MS) { send(); return; }
     raf = requestAnimationFrame(tick);
@@ -817,8 +818,8 @@ function initializeRail() {
     ball.style.transition = '';
     ball.classList.add('morph');
     rail.classList.add('morphing');
+    // No tick here: the only vibrations of a send are its three heartbeats.
     circle(cx, cy, r.height);
-    haptic('start');
     $('signal-note').textContent = t('keepHolding');
     timer = window.setTimeout(() => {
       if (phase !== 'ball') return;
@@ -939,8 +940,8 @@ function initializeRail() {
     const [reached] = await Promise.all([sendSign(kind, emoji), wait(calm() ? 300 : 900)]);
     if (phase !== 'sent') return;
     if (reached.length) {
+      // No extra vibration here: the third heartbeat already marked the send.
       swapText(t('sentTo', { names: listOf(reached) }));
-      haptic('success');
       // The emoji was for this message only; the people stay ticked for next time.
       state.signalKind = null;
       state.signalEmoji = null;
