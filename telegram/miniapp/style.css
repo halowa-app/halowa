@@ -137,7 +137,8 @@ p { margin: 0; }
 #app { position: relative; min-height: 100dvh; overflow: hidden; }
 #map { position: fixed; inset: 0; z-index: var(--z-map); background: var(--cream-deep); transition: opacity .35s var(--ease-out); }
 .maplibregl-control-container { font-family: inherit; }
-.maplibregl-ctrl-bottom-right { bottom: auto; top: calc(var(--safe-top) + 76px); right: 6px; }
+/* The map credits ("i") sit at the top right, level with the Halo logo; in the demo, just left of the Demo badge. */
+.maplibregl-ctrl-bottom-right { bottom: auto; top: calc(var(--safe-top) + 16px); right: calc(6px + var(--top-right-taken, 0px)); }
 
 .topbar {
   position: fixed; z-index: var(--z-nav); top: 0; left: 50%; transform: translateX(-50%);
@@ -1022,11 +1023,12 @@ button.person-row:active { transform: scale(.98); }
 /* Short screens (iPhone SE, small Android phones): tighter stories and spacing. */
 @media (max-height: 760px) {
   #app.view-signals .sheet { padding-top: calc(var(--safe-top) + 4px); }
-  #app .stories { padding-top: 0; }
-  #app .story-button { width: 54px; }
-  #app .story-ring { width: 50px; height: 50px; }
-  #app .story-ring .avatar { width: 44px; height: 44px; font-size: 18px; }
-  #app .story-name { font-size: 11px; }
+  /* Only the stories of the Signs screen shrink here; the map's bubble row keeps its size and padding. */
+  #app #stories { padding-top: 0; }
+  #app #stories .story-button { width: 54px; }
+  #app #stories .story-ring { width: 50px; height: 50px; }
+  #app #stories .story-ring .avatar { width: 44px; height: 44px; font-size: 18px; }
+  #app #stories .story-name { font-size: 11px; }
   #app .orbit-head { margin-top: 4px; }
   #app .orbit-head h2 { font-size: var(--text-lg); }
   #app .sign-chips { margin-top: 4px; }

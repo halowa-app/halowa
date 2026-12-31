@@ -1224,6 +1224,10 @@ async function initialize() {
   if (demoMode) {
     $('demo-badge').classList.remove('hidden');
     $('open-bot').textContent = t('demo');
+    // The map credits sit just left of the badge, whose width depends on the language and the font.
+    const makeRoom = () => document.documentElement.style.setProperty('--top-right-taken', `${$('demo-badge').offsetWidth + 8}px`);
+    makeRoom();
+    document.fonts?.ready.then(makeRoom);
   }
   try {
     const page = getComputedStyle(document.documentElement).getPropertyValue('--cream').trim() || '#ffffff';
