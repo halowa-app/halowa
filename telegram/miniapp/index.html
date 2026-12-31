@@ -12,12 +12,6 @@
       <div id="map" data-i18n-aria="mapLabel" aria-label="Halo map"></div>
 
       <header class="topbar">
-        <div class="brand">
-          <span class="brand-mark" aria-hidden="true">
-            <svg viewBox="0 0 32 32" width="32" height="32"><ellipse cx="16" cy="9" rx="9" ry="3.2" fill="none" stroke="currentColor" stroke-width="2.4"/><circle cx="16" cy="19" r="8" fill="currentColor"/></svg>
-          </span>
-          <strong>halo</strong>
-        </div>
         <div class="top-pills">
           <span id="demo-badge" class="demo-badge hidden"><span data-i18n="demo">Demo</span><span class="sr-only" data-i18n="demoHint">, fictional data</span></span>
           <label class="seal-toggle">
@@ -117,7 +111,26 @@
             <small id="invite-help" data-i18n="inviteHint"></small>
           </form>
           <div id="contacts" class="contacts"></div>
-          <fieldset class="privacy-card">
+        </section>
+        <section id="settings-panel" class="panel hidden" role="tabpanel" aria-labelledby="tab-settings">
+          <div class="settings-group">
+            <label class="settings-label" for="language-select" data-i18n="language">Language</label>
+            <div class="select-row">
+              <span class="switch-icon" aria-hidden="true"><span class="icon" data-icon="globe"></span></span>
+              <select id="language-select"></select>
+              <span class="icon select-chevron" data-icon="chevron" aria-hidden="true"></span>
+            </div>
+          </div>
+          <div class="settings-group">
+            <p class="settings-label" data-i18n="signsSection">Signs</p>
+            <label class="switch-row">
+              <input id="settings-encrypt" type="checkbox" role="switch" />
+              <span class="switch-icon" aria-hidden="true"><span class="icon" data-icon="lock"></span></span>
+              <span class="switch-copy"><strong data-i18n="encryptSigns">Encrypt my signs</strong><small data-i18n="encryptSignsHint"></small></span>
+              <span class="switch" aria-hidden="true"></span>
+            </label>
+          </div>
+          <fieldset class="privacy-card settings-group">
             <legend data-i18n="privacyTitle">Location privacy</legend>
             <label class="choice-row">
               <input type="radio" name="location-mode" value="telegram" checked />
@@ -130,13 +143,28 @@
               <span class="choice-dot" aria-hidden="true"></span>
             </label>
           </fieldset>
+          <div class="settings-group">
+            <p class="settings-label" data-i18n="helpTitle">Help and support</p>
+            <button id="settings-bot" class="settings-row" type="button">
+              <span class="switch-icon" aria-hidden="true"><span class="icon" data-icon="send"></span></span>
+              <span class="switch-copy"><strong data-i18n="helpBot">Open @halowa_bot</strong><small data-i18n="helpBotHint"></small></span>
+              <span class="icon icon-flip" data-icon="chevron" aria-hidden="true"></span>
+            </button>
+          </div>
+          <p class="settings-about" data-i18n="aboutLine">Halo for Telegram</p>
         </section>
       </main>
 
       <nav class="tabs" role="tablist" data-i18n-aria="navLabel" aria-label="Halo navigation">
-        <button id="tab-signals" class="tab active" type="button" role="tab" aria-selected="true" aria-controls="signals-panel"><span class="icon" data-icon="heart" aria-hidden="true"></span><span data-i18n="tabFine">I’m OK</span></button>
-        <button id="tab-map" class="tab" type="button" role="tab" aria-selected="false" aria-controls="map-panel"><span class="tab-icon"><span class="icon" data-icon="map" aria-hidden="true"></span><span id="map-badge" class="tab-badge tab-dot hidden" aria-hidden="true"></span></span><span data-i18n="tabMap">Map</span></button>
-        <button id="tab-contacts" class="tab" type="button" role="tab" aria-selected="false" aria-controls="contacts-panel"><span class="tab-icon"><span class="icon" data-icon="users" aria-hidden="true"></span><span id="contacts-badge" class="tab-badge hidden" aria-hidden="true"></span></span><span data-i18n="tabContacts">Contacts</span></button>
+        <div class="tabs-side" role="none">
+        <button id="tab-signals" class="tab active" type="button" role="tab" aria-selected="true" aria-controls="signals-panel" data-i18n-aria="tabFine" aria-label="I’m OK"><span class="icon" data-icon="heart" aria-hidden="true"></span><span class="tab-label" data-i18n="tabFine" aria-hidden="true">I’m OK</span></button>
+        <button id="tab-map" class="tab" type="button" role="tab" aria-selected="false" aria-controls="map-panel" data-i18n-aria="tabMap" aria-label="Map"><span class="tab-icon"><span class="icon" data-icon="map" aria-hidden="true"></span><span id="map-badge" class="tab-badge tab-dot hidden" aria-hidden="true"></span></span><span class="tab-label" data-i18n="tabMap" aria-hidden="true">Map</span></button>
+        </div>
+        <span class="tabs-brand" aria-hidden="true"><svg viewBox="0 0 32 32" width="32" height="32"><ellipse cx="16" cy="9" rx="9" ry="3.2" fill="none" stroke="currentColor" stroke-width="2.4"/><circle cx="16" cy="19" r="8" fill="currentColor"/></svg></span>
+        <div class="tabs-side" role="none">
+        <button id="tab-contacts" class="tab" type="button" role="tab" aria-selected="false" aria-controls="contacts-panel" data-i18n-aria="tabContacts" aria-label="Contacts"><span class="tab-icon"><span class="icon" data-icon="users" aria-hidden="true"></span><span id="contacts-badge" class="tab-badge hidden" aria-hidden="true"></span></span><span class="tab-label" data-i18n="tabContacts" aria-hidden="true">Contacts</span></button>
+        <button id="tab-settings" class="tab" type="button" role="tab" aria-selected="false" aria-controls="settings-panel" data-i18n-aria="tabSettings" aria-label="Settings"><span class="icon" data-icon="settings" aria-hidden="true"></span><span class="tab-label" data-i18n="tabSettings" aria-hidden="true">Settings</span></button>
+        </div>
       </nav>
 
       <div id="send-veil" class="send-veil hidden" aria-hidden="true"></div>

@@ -4,7 +4,7 @@ import mapWorkerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url';
 import '@fontsource-variable/inter';
 import './style.css';
 import { demoCall, demoInbox, demoMode } from './demo.js';
-import { currentLanguage, loadLanguage, t, translateDocument } from './i18n.js';
+import { LANGUAGES, currentLanguage, loadLanguage, t, translateDocument } from './i18n.js';
 import { receiveLocations, receiveSigns, registerDevice, sealLocation, sealSign } from './secure.js';
 import { KIND_EMOJI, SIGN_EMOJI, SIGNAL_KINDS, emojiFile } from './signs.js';
 import { haloCode, inviteLink, parseHaloCode } from './haloId.js';
@@ -44,6 +44,8 @@ const ICONS = {
   share: '<path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><path d="m16 6-4-4-4 4"/><path d="M12 2v13"/>',
   archive: '<rect width="20" height="5" x="2" y="3" rx="1"/><path d="M4 8v11a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8"/><path d="M10 12h4"/>',
   undo: '<path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5a5.5 5.5 0 0 1-5.5 5.5H11"/>',
+  globe: '<circle cx="12" cy="12" r="10"/><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"/><path d="M2 12h20"/>',
+  settings: '<path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/>',
   copy: '<rect width="13" height="13" x="8" y="8" rx="3"/><path d="M4 16c-1.1 0-2-.9-2-2V5c0-1.66 1.34-3 3-3h9c1.1 0 2 .9 2 2"/>',
   userPlus: '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M19 8v6"/><path d="M22 11h-6"/>',
   eye: '<path d="M2.06 12.35a1 1 0 0 1 0-.7 10.75 10.75 0 0 1 19.88 0 1 1 0 0 1 0 .7 10.75 10.75 0 0 1-19.88 0"/><circle cx="12" cy="12" r="3"/>',
@@ -1164,20 +1166,56 @@ async function chooseLocationMode(mode) {
   }
 }
 
+// ───────────── Settings: language ─────────────
+// "Automatic" follows Telegram's language; a choice is kept on this device and applied by reloading the page.
+const LANGUAGE_KEY = 'halo.language';
+function initializeLanguagePicker() {
+  const select = $('language-select');
+  // Each language in its own words (the phone's ICU data does not always know them all).
+  const NATIVE = { en: 'English', ar: 'العربية', be: 'Беларуская', ca: 'Català', cs: 'Čeština', de: 'Deutsch', es: 'Español',
+    fa: 'فارسی', fi: 'Suomi', fr: 'Français', he: 'עברית', hr: 'Hrvatski', hu: 'Magyar', id: 'Bahasa Indonesia',
+    it: 'Italiano', kk: 'Қазақ', ko: '한국어', ms: 'Bahasa Melayu', nb: 'Norsk (bokmål)', nl: 'Nederlands', pl: 'Polski',
+    'pt-br': 'Português (Brasil)', ro: 'Română', ru: 'Русский', sk: 'Slovenčina', sr: 'Српски', sv: 'Svenska',
+    tr: 'Türkçe', uk: 'Українська', uz: 'Oʻzbek' };
+  const name = code => NATIVE[code] || code;
+  const chosen = localStorage.getItem(LANGUAGE_KEY) || '';
+  const options = [['', t('languageAuto')], ...LANGUAGES.map(code => [code, name(code)])
+    .sort((a, b) => a[1].localeCompare(b[1], currentLanguage()))];
+  select.replaceChildren(...options.map(([code, label]) => {
+    const option = document.createElement('option');
+    option.value = code;
+    option.textContent = label;
+    option.selected = code === chosen;
+    return option;
+  }));
+  select.addEventListener('change', () => {
+    if (select.value) localStorage.setItem(LANGUAGE_KEY, select.value);
+    else localStorage.removeItem(LANGUAGE_KEY);
+    haptic('step');
+    // Come back to Settings after the reload.
+    sessionStorage.setItem('halo.tab', 'settings');
+    window.location.reload();
+  });
+}
+
 function showTab(tab) {
   state.tab = tab;
   const contacts = tab === 'contacts';
   const signals = tab === 'signals';
-  const map = !contacts && !signals;
-  $('app').classList.remove('view-map', 'view-signals', 'view-contacts');
+  const settings = tab === 'settings';
+  const map = tab === 'map';
+  $('app').classList.remove('view-map', 'view-signals', 'view-contacts', 'view-settings');
   $('app').classList.add(`view-${tab}`);
-  for (const [name, id] of [['map', 'tab-map'], ['signals', 'tab-signals'], ['contacts', 'tab-contacts']]) {
+  for (const [name, id] of [['map', 'tab-map'], ['signals', 'tab-signals'], ['contacts', 'tab-contacts'], ['settings', 'tab-settings']]) {
     $(id).classList.toggle('active', name === tab);
     $(id).setAttribute('aria-selected', String(name === tab));
   }
   $('map-panel').classList.toggle('hidden', !map);
   $('signals-panel').classList.toggle('hidden', !signals);
   $('contacts-panel').classList.toggle('hidden', !contacts);
+  $('settings-panel').classList.toggle('hidden', !settings);
+  $('sheet-title').textContent = t(settings ? 'tabSettings' : 'yourCircle');
+  $('refresh').classList.toggle('hidden', settings);
   $('sheet').scrollTop = 0;
   if (map) {
     requestAnimationFrame(() => {
@@ -1218,7 +1256,7 @@ function enterFullscreen() {
 }
 
 async function initialize() {
-  await loadLanguage(webApp?.initDataUnsafe?.user?.language_code || navigator.language);
+  await loadLanguage(localStorage.getItem(LANGUAGE_KEY) || webApp?.initDataUnsafe?.user?.language_code || navigator.language);
   translateDocument();
   hydrateIcons();
   if (demoMode) {
@@ -1303,12 +1341,28 @@ async function initialize() {
     });
   }
   document.addEventListener('keydown', event => { if (event.key === 'Escape') { closeDialog('emoji-modal'); closeDialog('story-modal'); closeDialog('qr-modal'); } });
-  $('encrypt-signs').addEventListener('change', event => {
-    state.signalMode = event.target.checked ? 'sealed' : 'plain';
+  // The same choice from the top bar of the Signs screen and from Settings.
+  const setSealed = on => {
+    state.signalMode = on ? 'sealed' : 'plain';
     localStorage.setItem('halo.signalMode', state.signalMode);
+    $('encrypt-signs').checked = on;
+    $('settings-encrypt').checked = on;
     $('signal-note').textContent = defaultNote();
     haptic('step');
-  });
+  };
+  $('encrypt-signs').addEventListener('change', event => setSealed(event.target.checked));
+  $('settings-encrypt').addEventListener('change', event => setSealed(event.target.checked));
+  $('settings-encrypt').checked = state.signalMode === 'sealed';
+  $('settings-bot').addEventListener('click', () => (demoMode ? setStatus(t('demoNoLocation')) : openBot()));
+  $('tab-settings').addEventListener('click', () => showTab('settings'));
+  initializeLanguagePicker();
+  const backTo = sessionStorage.getItem('halo.tab');
+  if (backTo) { sessionStorage.removeItem('halo.tab'); showTab(backTo); }
+  // The Signs title shares its row with the badge and the switch at the top right: keep it clear of them.
+  const pills = document.querySelector('.top-pills');
+  const room = () => document.documentElement.style.setProperty('--top-pills-w', `${pills.offsetWidth}px`);
+  new ResizeObserver(room).observe(pills);
+  room();
   for (const input of document.querySelectorAll('input[name="location-mode"]')) {
     input.addEventListener('change', () => { if (input.checked) chooseLocationMode(input.value); });
   }
