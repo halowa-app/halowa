@@ -68,7 +68,6 @@ export default {
   demoUnavailable: "Niedostępne w wersji demo.",
   phrases: ["Dotarłem/Dotarłam bezpiecznie.","Myślę o Tobie.","Tęsknię za Tobą.","Wszystko w porządku.","Jestem bezpieczny/bezpieczna."],
   encryptSigns: "Szyfruj moje znaki",
-  encryptShort: "Szyfruj",
   encryptSignsHint: "Odczyta je tylko Halo na telefonach Twoich bliskich. Telegram widzi jedynie, że znak czeka.",
   signNotePlain: "Wysyłany jako wiadomość Telegram od @halowa_bot.",
   signNoteSealed: "Szyfrowanie end-to-end: do odczytu tylko w Halo.",

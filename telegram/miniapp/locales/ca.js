@@ -68,7 +68,6 @@ export default {
   demoUnavailable: "No disponible a la demo.",
   phrases: ["Ja he arribat bé.","Penso en tu.","Et trobo a faltar.","Tot va bé.","Estic segur/segura."],
   encryptSigns: "Xifra els meus senyals",
-  encryptShort: "Xifrar",
   encryptSignsHint: "Només Halo, als telèfons de la teva gent, els pot llegir. Telegram només veu que hi ha un senyal esperant.",
   signNotePlain: "Enviat com a missatge de Telegram per @halowa_bot.",
   signNoteSealed: "Xifrat d’extrem a extrem: només es llegeix a Halo.",

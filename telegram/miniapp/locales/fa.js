@@ -68,7 +68,6 @@ export default {
   demoUnavailable: "در نسخهٔ نمایشی در دسترس نیست.",
   phrases: ["به سلامت رسیدم.","به تو فکر می‌کنم.","دلم برایت تنگ شده.","همه چیز خوب است.","در امانم."],
   encryptSigns: "رمزگذاری نشانه‌هایم",
-  encryptShort: "رمزگذاری",
   encryptSignsHint: "فقط Halo روی گوشی عزیزانتان می‌تواند آن‌ها را بخواند. Telegram فقط می‌بیند که نشانه‌ای منتظر است.",
   signNotePlain: "به‌صورت پیام Telegram از @halowa_bot فرستاده می‌شود.",
   signNoteSealed: "رمزگذاری سرتاسری: فقط در Halo خوانده می‌شود.",

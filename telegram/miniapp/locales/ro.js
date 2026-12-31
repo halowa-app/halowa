@@ -68,7 +68,6 @@ export default {
   demoUnavailable: "Indisponibil în demo.",
   phrases: ["Am ajuns cu bine.","Mă gândesc la tine.","Mi-e dor de tine.","Totul e bine.","Sunt în siguranță."],
   encryptSigns: "Criptează semnele mele",
-  encryptShort: "Criptează",
   encryptSignsHint: "Doar Halo, pe telefoanele celor dragi, le poate citi. Telegram vede doar că un semn așteaptă.",
   signNotePlain: "Trimis ca mesaj Telegram de @halowa_bot.",
   signNoteSealed: "Criptat integral: se citește doar în Halo.",

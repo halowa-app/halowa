@@ -82,7 +82,6 @@ export default {
   demoUnavailable: "Fonction indisponible en démonstration.",
   phrases: ["Je suis bien arrivé·e.","Je pense à toi.","Tu me manques.","Tout va bien.","Je suis en sécurité."],
   encryptSigns: "Chiffrer mes signes",
-  encryptShort: "Chiffrer",
   encryptSignsHint: "Seul Halo, sur le téléphone de vos proches, peut les lire. Telegram voit seulement qu’un signe attend.",
   signNotePlain: "Envoyé en message Telegram par @halowa_bot.",
   signNoteSealed: "Chiffré de bout en bout : lisible seulement dans Halo.",

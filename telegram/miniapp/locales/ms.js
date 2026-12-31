@@ -68,7 +68,6 @@ export default {
   demoUnavailable: "Tidak tersedia dalam demo.",
   phrases: ["Saya sudah selamat sampai.","Saya teringatkan awak.","Saya rindu awak.","Semuanya baik.","Saya selamat."],
   encryptSigns: "Sulitkan isyarat saya",
-  encryptShort: "Sulitkan",
   encryptSignsHint: "Hanya Halo pada telefon orang tersayang boleh membacanya. Telegram hanya nampak ada isyarat menunggu.",
   signNotePlain: "Dihantar sebagai mesej Telegram oleh @halowa_bot.",
   signNoteSealed: "Disulitkan hujung ke hujung: hanya dibaca dalam Halo.",

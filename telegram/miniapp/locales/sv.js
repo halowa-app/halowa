@@ -68,7 +68,6 @@ export default {
   demoUnavailable: "Inte tillgängligt i demon.",
   phrases: ["Jag har kommit fram.","Jag tänker på dig.","Jag saknar dig.","Allt är bra.","Jag är i säkerhet."],
   encryptSigns: "Kryptera mina tecken",
-  encryptShort: "Kryptera",
   encryptSignsHint: "Bara Halo på dina närståendes telefoner kan läsa dem. Telegram ser bara att ett tecken väntar.",
   signNotePlain: "Skickas som Telegram-meddelande från @halowa_bot.",
   signNoteSealed: "Totalsträckskrypterat: kan bara läsas i Halo.",

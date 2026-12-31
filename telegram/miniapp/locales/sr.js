@@ -68,7 +68,6 @@ export default {
   demoUnavailable: "Није доступно у демоу.",
   phrases: ["Стигао/стигла сам безбедно.","Мислим на тебе.","Недостајеш ми.","Све је у реду.","На сигурном сам."],
   encryptSigns: "Шифруј моје знаке",
-  encryptShort: "Шифруј",
   encryptSignsHint: "Може да их прочита само Halo на телефонима твојих блиских. Telegram види само да знак чека.",
   signNotePlain: "Шаље се као Telegram порука од @halowa_bot.",
   signNoteSealed: "Шифровано с краја на крај: чита се само у Halo-у.",

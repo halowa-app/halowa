@@ -68,7 +68,6 @@ export default {
   demoUnavailable: "A demóban nem érhető el.",
   phrases: ["Épségben megérkeztem.","Rád gondolok.","Hiányzol.","Minden rendben.","Biztonságban vagyok."],
   encryptSigns: "Jeleim titkosítása",
-  encryptShort: "Titkosítás",
   encryptSignsHint: "Csak a szeretteid telefonján futó Halo olvashatja el. A Telegram csak annyit lát, hogy jel várakozik.",
   signNotePlain: "Telegram-üzenetként küldi a @halowa_bot.",
   signNoteSealed: "Végpontok közötti titkosítás: csak a Halóban olvasható.",

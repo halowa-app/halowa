@@ -68,7 +68,6 @@ export default {
   demoUnavailable: "Недоступно в демо.",
   phrases: ["Я добре дістався(-лася).","Думаю про тебе.","Сумую за тобою.","Усе добре.","Я в безпеці."],
   encryptSigns: "Шифрувати мої знаки",
-  encryptShort: "Шифрувати",
   encryptSignsHint: "Прочитати їх може лише Halo на телефонах ваших близьких. Telegram бачить тільки, що знак чекає.",
   signNotePlain: "Надсилається повідомленням Telegram від @halowa_bot.",
   signNoteSealed: "Наскрізне шифрування: читається лише в Halo.",

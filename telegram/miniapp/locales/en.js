@@ -82,7 +82,6 @@ export default {
   demoUnavailable: "Not available in the demo.",
   phrases: ["I got there safely.","Thinking of you.","I miss you.","All good.","I’m safe."],
   encryptSigns: "Encrypt my signs",
-  encryptShort: "Encrypt",
   encryptSignsHint: "Only Halo on your people’s phones can read them. Telegram only sees that a sign is waiting.",
   signNotePlain: "Sent as a Telegram message from @halowa_bot.",
   signNoteSealed: "Encrypted end to end: read only in Halo.",

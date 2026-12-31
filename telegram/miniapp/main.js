@@ -377,8 +377,8 @@ const readJson = (key, fallback) => { try { return JSON.parse(localStorage.getIt
 // "Je vais bien." on a chip or a drawer reads better without its final full stop.
 const shortPhrase = kind => phraseOf(kind).replace(/[.。!！]\s*$/u, '');
 const currentEmoji = () => state.signalEmoji || (state.signalKind ? KIND_EMOJI[state.signalKind] : '❤️');
-const signalModeNote = () => t(state.signalMode === 'sealed' ? 'signNoteSealed' : 'signNotePlain');
-const defaultNote = () => demoMode ? t('demoSlide') : signalModeNote();
+// The line above the signs: the encryption note only when encryption is on; otherwise nothing (the demo's how-to in demo).
+const defaultNote = () => state.signalMode === 'sealed' ? t('signNoteSealed') : demoMode ? t('demoSlide') : '';
 
 function toggleRecipient(id, on) {
   if (on) state.signalRecipients.add(id);
@@ -602,6 +602,11 @@ function openEmojiPicker() {
 }
 
 let dialogReturn = null;
+// Whether the last input was a finger or mouse. After a tap, closing a sheet does not give the focus back to the
+// button that opened it: on the emoji button that focus kept the popout open, with a focus ring, under the finger.
+let pointerInput = true;
+document.addEventListener('pointerdown', () => { pointerInput = true; }, true);
+document.addEventListener('keydown', () => { pointerInput = false; }, true);
 function openDialog(id) {
   dialogReturn = document.activeElement;
   $(id).classList.remove('hidden');
@@ -610,8 +615,10 @@ function openDialog(id) {
 function closeDialog(id) {
   if ($(id).classList.contains('hidden')) return;
   $(id).classList.add('hidden');
-  dialogReturn?.focus?.({ preventScroll: true });
+  if (!pointerInput) dialogReturn?.focus?.({ preventScroll: true });
+  else document.activeElement?.blur?.();
   dialogReturn = null;
+  if (id === 'emoji-modal') $('emoji-button').closest('.popout').classList.remove('is-open');
 }
 
 const inboxKey = () => `halo.inbox.${state.self?.id}`;

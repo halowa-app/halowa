@@ -21,9 +21,9 @@
         <div class="top-pills">
           <span id="demo-badge" class="demo-badge hidden"><span data-i18n="demo">Demo</span><span class="sr-only" data-i18n="demoHint">, fictional data</span></span>
           <label class="seal-toggle">
-            <input id="encrypt-signs" type="checkbox" role="switch" aria-describedby="encrypt-hint" />
+            <input id="encrypt-signs" type="checkbox" role="switch" data-i18n-aria="encryptSigns" aria-label="Encrypt my signs" aria-describedby="encrypt-hint" />
             <span class="icon" data-icon="lock" aria-hidden="true"></span>
-            <span data-i18n="encryptShort">Encrypt</span>
+            <span class="seal-label" data-i18n="inboxEncrypted" aria-hidden="true">Encrypted</span>
             <span class="switch switch-sm" aria-hidden="true"></span>
           </label>
         </div>
@@ -83,8 +83,8 @@
           </div>
           </div>
           <div id="signal-extra" class="recipients recipients-wrap hidden"></div>
-          <div id="signal-phrases" class="sign-chips"></div>
           <p id="signal-note" class="signal-note" role="status"></p>
+          <div id="signal-phrases" class="sign-chips"></div>
           <p id="encrypt-hint" class="sr-only" data-i18n="encryptSignsHint"></p>
           <div id="send-rail" class="send-rail">
             <span class="rail-fill" aria-hidden="true"></span>

@@ -68,7 +68,6 @@ export default {
   demoUnavailable: "Ikke tilgjengelig i demoen.",
   phrases: ["Jeg har kommet fram.","Jeg tenker på deg.","Jeg savner deg.","Alt er bra.","Jeg er trygg."],
   encryptSigns: "Krypter tegnene mine",
-  encryptShort: "Krypter",
   encryptSignsHint: "Bare Halo på telefonene til dine nærmeste kan lese dem. Telegram ser bare at et tegn venter.",
   signNotePlain: "Sendes som Telegram-melding fra @halowa_bot.",
   signNoteSealed: "Ende-til-ende-kryptert: kan bare leses i Halo.",

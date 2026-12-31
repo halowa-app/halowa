@@ -68,7 +68,6 @@ export default {
   demoUnavailable: "Ei käytettävissä demossa.",
   phrases: ["Olen perillä.","Ajattelen sinua.","Minulla on ikävä sinua.","Kaikki on hyvin.","Olen turvassa."],
   encryptSigns: "Salaa merkkini",
-  encryptShort: "Salaa",
   encryptSignsHint: "Vain läheistesi puhelimissa oleva Halo voi lukea ne. Telegram näkee vain, että merkki odottaa.",
   signNotePlain: "Lähetetään Telegram-viestinä @halowa_botilta.",
   signNoteSealed: "Päästä päähän salattu: luettavissa vain Halossa.",

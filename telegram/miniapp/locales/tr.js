@@ -68,7 +68,6 @@ export default {
   demoUnavailable: "Demoda kullanılamaz.",
   phrases: ["Sağ salim vardım.","Seni düşünüyorum.","Seni özledim.","Her şey yolunda.","Güvendeyim."],
   encryptSigns: "İşaretlerimi şifrele",
-  encryptShort: "Şifrele",
   encryptSignsHint: "Onları yalnızca yakınlarının telefonundaki Halo okuyabilir. Telegram sadece bir işaretin beklediğini görür.",
   signNotePlain: "@halowa_bot tarafından Telegram mesajı olarak gönderilir.",
   signNoteSealed: "Uçtan uca şifreli: yalnızca Halo’da okunur.",

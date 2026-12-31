@@ -68,7 +68,6 @@ export default {
   demoUnavailable: "Demoda mavjud emas.",
   phrases: ["Yetib keldim, hammasi joyida.","Seni oʻylayapman.","Seni sogʻindim.","Hammasi yaxshi.","Men xavfsizman."],
   encryptSigns: "Belgilarimni shifrlash",
-  encryptShort: "Shifrlash",
   encryptSignsHint: "Ularni faqat yaqinlaringiz telefonidagi Halo o‘qiy oladi. Telegram faqat belgi kutayotganini ko‘radi.",
   signNotePlain: "@halowa_bot Telegram xabari sifatida yuboradi.",
   signNoteSealed: "Uchdan-uchga shifrlangan: faqat Halo’da o‘qiladi.",

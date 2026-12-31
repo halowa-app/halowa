@@ -68,7 +68,6 @@ export default {
   demoUnavailable: "غير متاح في النسخة التجريبية.",
   phrases: ["وصلت بخير.","أفكر فيك.","اشتقت إليك.","كل شيء على ما يرام.","أنا في أمان."],
   encryptSigns: "تشفير إشاراتي",
-  encryptShort: "تشفير",
   encryptSignsHint: "لا يقرؤها إلا Halo على هواتف أحبّائك. لا يرى Telegram سوى أن إشارة بانتظارهم.",
   signNotePlain: "تُرسل كرسالة Telegram من @halowa_bot.",
   signNoteSealed: "مشفّرة من طرف إلى طرف: تُقرأ في Halo فقط.",

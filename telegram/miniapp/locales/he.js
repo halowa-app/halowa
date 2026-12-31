@@ -68,7 +68,6 @@ export default {
   demoUnavailable: "לא זמין בהדגמה.",
   phrases: ["הגעתי בשלום.","חושב/ת עליך.","מתגעגע/ת אליך.","הכול בסדר.","אני בטוח/ה."],
   encryptSigns: "להצפין את הסימנים שלי",
-  encryptShort: "הצפנה",
   encryptSignsHint: "רק Halo בטלפונים של היקרים לך יכול לקרוא אותם. Telegram רואה רק שסימן ממתין.",
   signNotePlain: "נשלח כהודעת Telegram מ־@halowa_bot.",
   signNoteSealed: "מוצפן מקצה לקצה: נקרא רק ב־Halo.",

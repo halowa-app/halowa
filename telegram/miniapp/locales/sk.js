@@ -68,7 +68,6 @@ export default {
   demoUnavailable: "V deme nie je dostupné.",
   phrases: ["Dorazil(a) som v poriadku.","Myslím na teba.","Chýbaš mi.","Všetko je v poriadku.","Som v bezpečí."],
   encryptSigns: "Šifrovať moje signály",
-  encryptShort: "Šifrovať",
   encryptSignsHint: "Prečíta ich len Halo v telefónoch vašich blízkych. Telegram vidí len to, že signál čaká.",
   signNotePlain: "Odoslané ako správa Telegramu od @halowa_bot.",
   signNoteSealed: "Šifrované end-to-end: čitateľné len v Halo.",
