@@ -74,8 +74,10 @@ function setStatus(message, error = false) {
   $('status').classList.toggle('error', error);
   // The map has no sheet any more: messages worth reading (not the routine "updated" ones) show briefly above its bubbles.
   if (!error && [t('updating'), t('upToDate'), t('mapUpdated')].includes(message)) return;
-  const toast = $('map-toast');
+  // On the map above its bubbles; on the other screens above the tabs.
+  const toast = $(state.tab === 'map' ? 'map-toast' : 'toast');
   if (!toast) return;
+  $(state.tab === 'map' ? 'toast' : 'map-toast')?.classList.add('hidden');
   toast.textContent = message;
   toast.classList.toggle('error', error);
   toast.classList.remove('hidden');
@@ -1170,7 +1172,6 @@ async function chooseLocationMode(mode) {
 // "Automatic" follows Telegram's language; a choice is kept on this device and applied by reloading the page.
 const LANGUAGE_KEY = 'halo.language';
 function initializeLanguagePicker() {
-  const select = $('language-select');
   // Each language in its own words (the phone's ICU data does not always know them all).
   const NATIVE = { en: 'English', ar: 'العربية', be: 'Беларуская', ca: 'Català', cs: 'Čeština', de: 'Deutsch', es: 'Español',
     fa: 'فارسی', fi: 'Suomi', fr: 'Français', he: 'עברית', hr: 'Hrvatski', hu: 'Magyar', id: 'Bahasa Indonesia',
@@ -1180,21 +1181,33 @@ function initializeLanguagePicker() {
   const name = code => NATIVE[code] || code;
   const chosen = localStorage.getItem(LANGUAGE_KEY) || '';
   const options = [['', t('languageAuto')], ...LANGUAGES.map(code => [code, name(code)])
-    .sort((a, b) => a[1].localeCompare(b[1], currentLanguage()))];
-  select.replaceChildren(...options.map(([code, label]) => {
-    const option = document.createElement('option');
-    option.value = code;
-    option.textContent = label;
-    option.selected = code === chosen;
+    .sort((x, y) => x[1].localeCompare(y[1], currentLanguage()))];
+  $('language-current').textContent = chosen ? name(chosen) : t('languageAuto');
+  const list = $('language-list');
+  list.replaceChildren(...options.map(([code, label]) => {
+    const option = button('', () => choose(code), 'language-option');
+    option.setAttribute('role', 'radio');
+    option.setAttribute('aria-checked', String(code === chosen));
+    if (code) option.lang = code;
+    const text = create('span', '', label);
+    // "Same as Telegram" also says which language that is.
+    if (!code) text.append(document.createElement('br'), create('small', '', name(currentLanguage())));
+    option.append(text, create('span', 'choice-dot'));
     return option;
   }));
-  select.addEventListener('change', () => {
-    if (select.value) localStorage.setItem(LANGUAGE_KEY, select.value);
+  const choose = code => {
+    closeDialog('language-modal');
+    if (code === chosen) return;
+    if (code) localStorage.setItem(LANGUAGE_KEY, code);
     else localStorage.removeItem(LANGUAGE_KEY);
     haptic('step');
     // Come back to Settings after the reload.
     sessionStorage.setItem('halo.tab', 'settings');
     window.location.reload();
+  };
+  $('language-button').addEventListener('click', () => {
+    openDialog('language-modal');
+    list.querySelector('[aria-checked="true"]')?.scrollIntoView({ block: 'center' });
   });
 }
 
@@ -1333,14 +1346,14 @@ async function initialize() {
   emojiButton.addEventListener('contextmenu', event => event.preventDefault());
   buildEmojiGrid();
   $('emoji-default').addEventListener('click', () => { state.signalEmoji = null; renderSendState(); closeDialog('emoji-modal'); });
-  for (const id of ['emoji-modal', 'story-modal', 'qr-modal']) {
+  for (const id of ['emoji-modal', 'story-modal', 'qr-modal', 'language-modal']) {
     $(id).addEventListener('click', event => {
       // A sheet that opens under the finger receives the click of the touch that opened it: not a tap on the backdrop.
       if (event.target === $(id) && performance.now() - dialogOpenedAt < 450) return;
       if (event.target === $(id) || event.target.closest('[data-close]')) closeDialog(id);
     });
   }
-  document.addEventListener('keydown', event => { if (event.key === 'Escape') { closeDialog('emoji-modal'); closeDialog('story-modal'); closeDialog('qr-modal'); } });
+  document.addEventListener('keydown', event => { if (event.key === 'Escape') { closeDialog('emoji-modal'); closeDialog('story-modal'); closeDialog('qr-modal'); closeDialog('language-modal'); } });
   // The same choice from the top bar of the Signs screen and from Settings.
   const setSealed = on => {
     state.signalMode = on ? 'sealed' : 'plain';
@@ -1358,11 +1371,7 @@ async function initialize() {
   initializeLanguagePicker();
   const backTo = sessionStorage.getItem('halo.tab');
   if (backTo) { sessionStorage.removeItem('halo.tab'); showTab(backTo); }
-  // The Signs title shares its row with the badge and the switch at the top right: keep it clear of them.
-  const pills = document.querySelector('.top-pills');
-  const room = () => document.documentElement.style.setProperty('--top-pills-w', `${pills.offsetWidth}px`);
-  new ResizeObserver(room).observe(pills);
-  room();
+
   for (const input of document.querySelectorAll('input[name="location-mode"]')) {
     input.addEventListener('change', () => { if (input.checked) chooseLocationMode(input.value); });
   }

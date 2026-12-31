@@ -12,8 +12,15 @@
       <div id="map" data-i18n-aria="mapLabel" aria-label="Halo map"></div>
 
       <header class="topbar">
+        <div class="brand">
+          <span class="brand-mark" aria-hidden="true">
+            <svg viewBox="0 0 32 32" width="32" height="32"><ellipse cx="16" cy="9" rx="9" ry="3.2" fill="none" stroke="currentColor" stroke-width="2.4"/><circle cx="16" cy="19" r="8" fill="currentColor"/></svg>
+          </span>
+          <strong>halo</strong>
+        </div>
         <div class="top-pills">
           <span id="demo-badge" class="demo-badge hidden"><span data-i18n="demo">Demo</span><span class="sr-only" data-i18n="demoHint">, fictional data</span></span>
+          <button id="refresh" class="icon-button" type="button" data-i18n-aria="refresh" aria-label="Refresh"><span class="icon" data-icon="refresh" aria-hidden="true"></span></button>
           <label class="seal-toggle">
             <input id="encrypt-signs" type="checkbox" role="switch" data-i18n-aria="encryptSigns" aria-label="Encrypt my signs" aria-describedby="encrypt-hint" />
             <span class="icon" data-icon="lock" aria-hidden="true"></span>
@@ -38,7 +45,6 @@
               <h1 id="sheet-title" data-i18n="yourCircle">Your circle</h1>
               <p id="status" class="status" role="status" data-i18n="connecting">Connecting to Telegram…</p>
             </div>
-            <button id="refresh" class="icon-button" type="button" data-i18n-aria="refresh" aria-label="Refresh"><span class="icon" data-icon="refresh" aria-hidden="true"></span></button>
           </div>
         </div>
 
@@ -55,10 +61,6 @@
         <section id="signals-panel" class="panel" role="tabpanel" aria-labelledby="tab-signals">
           <div id="stories" class="stories" role="list" data-i18n-aria="storiesLabel" aria-label="Signs from your circle"></div>
           <div class="sign-card">
-          <div class="orbit-head">
-            <h2 id="orbit-title" data-i18n="orbitAsk">All good?</h2>
-            <p id="orbit-for" class="orbit-for"></p>
-          </div>
           <div id="orbit" class="orbit">
             <div id="orbit-people" class="orbit-people"></div>
             <div class="orbit-center">
@@ -77,6 +79,10 @@
           </div>
           </div>
           <div id="signal-extra" class="recipients recipients-wrap hidden"></div>
+          <div class="orbit-head">
+            <h2 id="orbit-title" data-i18n="orbitAsk">All good?</h2>
+            <p id="orbit-for" class="orbit-for"></p>
+          </div>
           <p id="signal-note" class="signal-note" role="status"></p>
           <div id="signal-phrases" class="sign-chips"></div>
           <p id="encrypt-hint" class="sr-only" data-i18n="encryptSignsHint"></p>
@@ -114,12 +120,12 @@
         </section>
         <section id="settings-panel" class="panel hidden" role="tabpanel" aria-labelledby="tab-settings">
           <div class="settings-group">
-            <label class="settings-label" for="language-select" data-i18n="language">Language</label>
-            <div class="select-row">
+            <p id="language-label" class="settings-label" data-i18n="language">Language</p>
+            <button id="language-button" class="settings-row" type="button" aria-haspopup="dialog">
               <span class="switch-icon" aria-hidden="true"><span class="icon" data-icon="globe"></span></span>
-              <select id="language-select"></select>
-              <span class="icon select-chevron" data-icon="chevron" aria-hidden="true"></span>
-            </div>
+              <span class="switch-copy"><strong id="language-current"></strong></span>
+              <span class="icon icon-flip" data-icon="chevron" aria-hidden="true"></span>
+            </button>
           </div>
           <div class="settings-group">
             <p class="settings-label" data-i18n="signsSection">Signs</p>
@@ -155,16 +161,12 @@
         </section>
       </main>
 
+      <p id="toast" class="map-toast app-toast hidden" role="status"></p>
       <nav class="tabs" role="tablist" data-i18n-aria="navLabel" aria-label="Halo navigation">
-        <div class="tabs-side" role="none">
         <button id="tab-signals" class="tab active" type="button" role="tab" aria-selected="true" aria-controls="signals-panel" data-i18n-aria="tabFine" aria-label="I’m OK"><span class="icon" data-icon="heart" aria-hidden="true"></span><span class="tab-label" data-i18n="tabFine" aria-hidden="true">I’m OK</span></button>
         <button id="tab-map" class="tab" type="button" role="tab" aria-selected="false" aria-controls="map-panel" data-i18n-aria="tabMap" aria-label="Map"><span class="tab-icon"><span class="icon" data-icon="map" aria-hidden="true"></span><span id="map-badge" class="tab-badge tab-dot hidden" aria-hidden="true"></span></span><span class="tab-label" data-i18n="tabMap" aria-hidden="true">Map</span></button>
-        </div>
-        <span class="tabs-brand" aria-hidden="true"><svg viewBox="0 0 32 32" width="32" height="32"><ellipse cx="16" cy="9" rx="9" ry="3.2" fill="none" stroke="currentColor" stroke-width="2.4"/><circle cx="16" cy="19" r="8" fill="currentColor"/></svg></span>
-        <div class="tabs-side" role="none">
         <button id="tab-contacts" class="tab" type="button" role="tab" aria-selected="false" aria-controls="contacts-panel" data-i18n-aria="tabContacts" aria-label="Contacts"><span class="tab-icon"><span class="icon" data-icon="users" aria-hidden="true"></span><span id="contacts-badge" class="tab-badge hidden" aria-hidden="true"></span></span><span class="tab-label" data-i18n="tabContacts" aria-hidden="true">Contacts</span></button>
         <button id="tab-settings" class="tab" type="button" role="tab" aria-selected="false" aria-controls="settings-panel" data-i18n-aria="tabSettings" aria-label="Settings"><span class="icon" data-icon="settings" aria-hidden="true"></span><span class="tab-label" data-i18n="tabSettings" aria-hidden="true">Settings</span></button>
-        </div>
       </nav>
 
       <div id="send-veil" class="send-veil hidden" aria-hidden="true"></div>
@@ -193,6 +195,14 @@
           <button class="icon-button signal-close" type="button" data-close data-i18n-aria="close" aria-label="Close"><span class="icon" data-icon="x" aria-hidden="true"></span></button>
           <div id="story-head" class="story-head"></div>
           <div id="story-list" class="story-list"></div>
+        </div>
+      </div>
+      <div id="language-modal" class="signal-modal hidden" role="dialog" aria-modal="true" aria-labelledby="language-title">
+        <div class="signal-dialog">
+          <span class="dialog-grabber" aria-hidden="true"></span>
+          <button class="icon-button signal-close" type="button" data-close data-i18n-aria="close" aria-label="Close"><span class="icon" data-icon="x" aria-hidden="true"></span></button>
+          <h2 id="language-title" data-i18n="language">Language</h2>
+          <div id="language-list" class="language-list" role="radiogroup" aria-labelledby="language-title"></div>
         </div>
       </div>
       <div id="qr-modal" class="signal-modal hidden" role="dialog" aria-modal="true" aria-labelledby="qr-title">
