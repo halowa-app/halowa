@@ -42,6 +42,8 @@ const ICONS = {
   qr: '<rect width="5" height="5" x="3" y="3" rx="1"/><rect width="5" height="5" x="16" y="3" rx="1"/><rect width="5" height="5" x="3" y="16" rx="1"/><path d="M21 16h-3a2 2 0 0 0-2 2v3"/><path d="M21 21v.01"/><path d="M12 7v3a2 2 0 0 1-2 2H7"/><path d="M3 12h.01"/><path d="M12 3h.01"/><path d="M12 16v.01"/><path d="M16 12h1"/><path d="M21 12v.01"/><path d="M12 21v-1"/>',
   scan: '<path d="M3 7V5a2 2 0 0 1 2-2h2"/><path d="M17 3h2a2 2 0 0 1 2 2v2"/><path d="M21 17v2a2 2 0 0 1-2 2h-2"/><path d="M7 21H5a2 2 0 0 1-2-2v-2"/><path d="M7 12h10"/>',
   share: '<path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><path d="m16 6-4-4-4 4"/><path d="M12 2v13"/>',
+  archive: '<rect width="20" height="5" x="2" y="3" rx="1"/><path d="M4 8v11a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8"/><path d="M10 12h4"/>',
+  undo: '<path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5a5.5 5.5 0 0 1-5.5 5.5H11"/>',
   copy: '<rect width="13" height="13" x="8" y="8" rx="3"/><path d="M4 16c-1.1 0-2-.9-2-2V5c0-1.66 1.34-3 3-3h9c1.1 0 2 .9 2 2"/>',
   userPlus: '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M19 8v6"/><path d="M22 11h-6"/>',
   eye: '<path d="M2.06 12.35a1 1 0 0 1 0-.7 10.75 10.75 0 0 1 19.88 0 1 1 0 0 1 0 .7 10.75 10.75 0 0 1-19.88 0"/><circle cx="12" cy="12" r="3"/>',
@@ -180,7 +182,7 @@ function renderMarkers() {
   const next = new Map();
   for (const point of state.positions) {
     const own = point.ownerId === state.self?.id;
-    const person = own ? state.self : state.contacts.find(contact => contact.id === point.ownerId);
+    const person = own ? state.self : approvedPeople().find(contact => contact.id === point.ownerId);
     if (!person) continue;
     let marker = state.markers.get(point.ownerId);
     if (!marker) {
@@ -218,7 +220,7 @@ function renderPeople() {
   fillStories($('map-stories'), true);
   const container = $('people');
   container.replaceChildren();
-  const approved = state.contacts.filter(contact => contact.status === 'approved');
+  const approved = approvedPeople();
   if (!approved.length) {
     container.append(create('p', 'empty', t('emptyCircle')));
     return;
@@ -334,9 +336,11 @@ function renderContacts() {
   $('contacts-badge').classList.toggle('hidden', !incoming);
   $('tab-contacts').setAttribute('aria-label', incoming ? t('pendingInvites', { n: incoming }) : t('tabContacts'));
   if (!state.contacts.length) container.append(create('p', 'empty', t('noContacts')));
-  const sorted = [...state.contacts].sort((a, b) => (contactOrder[a.status] ?? 3) - (contactOrder[b.status] ?? 3));
+  const rank = person => (person.status === 'approved' && aside().has(person.id) ? 3 : contactOrder[person.status] ?? 4);
+  const sorted = [...state.contacts].sort((a, b) => rank(a) - rank(b));
   for (const person of sorted) {
-    const card = create('article', `contact-card ${person.status}`);
+    const isAside = person.status === 'approved' && aside().has(person.id);
+    const card = create('article', `contact-card ${person.status}${isAside ? ' aside' : ''}`);
     const head = create('div', 'contact-head');
     head.append(avatar(person));
     const title = create('div', 'contact-title');
@@ -358,11 +362,13 @@ function renderContacts() {
       card.append(create('p', 'contact-note', t('waitingApproval')));
       card.append(button(t('cancel'), () => mutate('removeNativeContact', { contactId: person.id }), 'text-action'));
     } else {
-      card.append(create('p', 'contact-note', person.canSeeMe ? t('canSeeYou') : t('hiddenFromThem')));
+      card.append(create('p', 'contact-note', isAside ? t('asideNote') : person.canSeeMe ? t('canSeeYou') : t('hiddenFromThem')));
       const actions = create('div', 'contact-actions');
+      if (isAside) actions.append(button(t('bringBack'), () => setAside(person, false), 'action-primary', 'undo'));
       actions.append(button(person.canSeeMe ? t('hideMyLocation') : t('allowMyLocation'),
         () => mutate('setNativeLocationGrant', { viewerId: person.id, allowed: !person.canSeeMe }),
         person.canSeeMe ? '' : 'action-primary', person.canSeeMe ? 'eyeOff' : 'eye'));
+      if (!isAside) actions.append(button(t('setAside'), () => setAside(person, true), '', 'archive'));
       actions.append(button(t('remove'), () => mutate('removeNativeContact', { contactId: person.id }), 'action-danger'));
       card.append(actions);
     }
@@ -370,7 +376,25 @@ function renderContacts() {
   }
 }
 
-const approvedPeople = () => state.contacts.filter(contact => contact.status === 'approved');
+// People set aside are kept as contacts (nothing changes on the server or for them) but left out of the circle,
+// the story bubbles and the map, until they are brought back. The choice stays on this device.
+const asideKey = () => `halo.aside.${state.self?.id}`;
+let asideIds = null;
+const aside = () => (asideIds ??= new Set(demoMode ? [] : readJson(asideKey(), [])));
+const approvedPeople = () => state.contacts.filter(contact => contact.status === 'approved' && !aside().has(contact.id));
+
+function setAside(person, on) {
+  if (on) aside().add(person.id);
+  else aside().delete(person.id);
+  if (!demoMode) localStorage.setItem(asideKey(), JSON.stringify([...aside()]));
+  state.signalRecipients.delete(person.id);
+  haptic('step');
+  setStatus(t(on ? 'setAsideDone' : 'broughtBack', { name: person.name || haloCode(person.id) }));
+  renderContacts();
+  renderSignals();
+  renderMarkers();
+  renderPeople();
+}
 const recipientsKey = () => `halo.recipients.${state.self?.id}`;
 const seenKey = () => `halo.seen.${state.self?.id}`;
 const readJson = (key, fallback) => { try { return JSON.parse(localStorage.getItem(key)) ?? fallback; } catch { return fallback; } };
