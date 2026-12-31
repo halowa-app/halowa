@@ -1013,8 +1013,8 @@ button.person-row:active { transform: scale(.98); }
 #app.view-signals #signals-panel { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; }
 #app #signals-panel > * { flex: none; }
 #app #signals-panel .footnote, #app #rail-hint:empty { display: none; }
-/* The rail sits higher than the tabs' edge, where the thumb rests, not at the very bottom. */
-#app .send-rail { margin-bottom: 38px; }
+/* The rail sits in the middle of the space between the signs and the tabs (the sheet adds 14px under it). */
+#app .send-rail { margin-top: 31px; margin-bottom: 17px; }
 #app #signals-panel .signal-note { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; height: 2.7em; min-height: 0; font-size: var(--text-sm); line-height: 1.35; }
 @supports (container-type: size) {
   #app #signals-panel > .sign-card { display: flex; flex-direction: column; flex: 1 1 0; min-height: 0; container-type: size; }
@@ -1033,7 +1033,7 @@ button.person-row:active { transform: scale(.98); }
   #app .orbit-head h2 { font-size: var(--text-lg); }
   #app .sign-chips { margin-top: 4px; }
   #app #signals-panel .signal-note { -webkit-line-clamp: 2; height: 2.7em; margin-bottom: 6px; font-size: var(--text-xs); }
-  #app .send-rail { height: 54px; --thumb: 46px; margin-top: 6px; margin-bottom: 24px; }
+  #app .send-rail { height: 54px; --thumb: 46px; margin-top: 22px; margin-bottom: 8px; }
 }
 
 /* ───────────── Map: the circle as story bubbles above the tabs ─────────────
