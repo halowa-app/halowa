@@ -631,7 +631,9 @@ let dialogReturn = null;
 let pointerInput = true;
 document.addEventListener('pointerdown', () => { pointerInput = true; }, true);
 document.addEventListener('keydown', () => { pointerInput = false; }, true);
+let dialogOpenedAt = -Infinity;
 function openDialog(id) {
+  dialogOpenedAt = performance.now();
   dialogReturn = document.activeElement;
   $(id).classList.remove('hidden');
   $(id).querySelector('[data-close]').focus({ preventScroll: true });
@@ -1247,23 +1249,54 @@ async function initialize() {
   showTab('signals');
   // Draw the signs screen at once; the circle fills in when the contacts arrive.
   renderSignals();
-  $('emoji-button').addEventListener('click', () => {
+  // The popout opens on mouse hover and, on a touch screen, as soon as the finger presses the button; the picker
+  // then opens once the drawers are out, so the animation is seen. A touch is handled from pointerdown to pointerup
+  // here rather than by the click, which Android sends late and cancels when the finger moves a little.
+  const emojiButton = $('emoji-button');
+  const popout = emojiButton.closest('.popout');
+  const openSoon = () => {
     const wait = Math.max(0, POPOUT_SHOW_MS - (performance.now() - popoutPressedAt));
     if (wait && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) window.setTimeout(openEmojiPicker, wait);
     else openEmojiPicker();
+  };
+  let touchPress = null;
+  emojiButton.addEventListener('pointerenter', event => { if (event.pointerType === 'mouse') popout.classList.add('is-open'); });
+  emojiButton.addEventListener('pointerleave', event => { if (event.pointerType === 'mouse') popout.classList.remove('is-open'); });
+  emojiButton.addEventListener('pointerdown', event => {
+    if (event.pointerType === 'mouse') return;
+    touchPress = event.pointerId;
+    emojiButton.setPointerCapture?.(event.pointerId);
+    popout.classList.add('is-open');
+    popoutPressedAt = performance.now();
   });
-  // The popout opens on mouse hover only: on a touch screen, hover sticks after a tap and kept its colour animation running behind the sheet.
-  // The popout opens on mouse hover and, on a touch screen, as soon as the finger presses the button;
-  // the picker then opens once the drawers are out, so the animation is seen.
-  const popout = $('emoji-button').closest('.popout');
-  $('emoji-button').addEventListener('pointerenter', event => { if (event.pointerType === 'mouse') popout.classList.add('is-open'); });
-  $('emoji-button').addEventListener('pointerleave', event => { if (event.pointerType === 'mouse') popout.classList.remove('is-open'); });
-  $('emoji-button').addEventListener('pointerdown', event => { if (event.pointerType !== 'mouse') { popout.classList.add('is-open'); popoutPressedAt = performance.now(); } });
-  $('emoji-button').addEventListener('pointercancel', () => popout.classList.remove('is-open'));
+  emojiButton.addEventListener('pointerup', event => {
+    if (event.pointerId !== touchPress) return;
+    touchPress = null;
+    // Lifted on the button, or close to it: open. Dragged well away: let go without opening.
+    const r = emojiButton.getBoundingClientRect();
+    const near = event.clientX > r.left - 24 && event.clientX < r.right + 24 && event.clientY > r.top - 24 && event.clientY < r.bottom + 24;
+    if (near) openSoon();
+    else popout.classList.remove('is-open');
+  });
+  emojiButton.addEventListener('pointercancel', () => { touchPress = null; popout.classList.remove('is-open'); });
+  // Mouse and keyboard (Enter, Space) still open from the click; the click that follows a touch is ignored.
+  let lastTouchUp = -Infinity;
+  emojiButton.addEventListener('pointerup', event => { if (event.pointerType !== 'mouse') lastTouchUp = performance.now(); }, true);
+  emojiButton.addEventListener('click', event => {
+    if (event.detail && performance.now() - lastTouchUp < 800) return;
+    if (!event.detail) popoutPressedAt = -Infinity;
+    openSoon();
+  });
+  // No image menu or text selection on a long press.
+  emojiButton.addEventListener('contextmenu', event => event.preventDefault());
   buildEmojiGrid();
   $('emoji-default').addEventListener('click', () => { state.signalEmoji = null; renderSendState(); closeDialog('emoji-modal'); });
   for (const id of ['emoji-modal', 'story-modal', 'qr-modal']) {
-    $(id).addEventListener('click', event => { if (event.target === $(id) || event.target.closest('[data-close]')) closeDialog(id); });
+    $(id).addEventListener('click', event => {
+      // A sheet that opens under the finger receives the click of the touch that opened it: not a tap on the backdrop.
+      if (event.target === $(id) && performance.now() - dialogOpenedAt < 450) return;
+      if (event.target === $(id) || event.target.closest('[data-close]')) closeDialog(id);
+    });
   }
   document.addEventListener('keydown', event => { if (event.key === 'Escape') { closeDialog('emoji-modal'); closeDialog('story-modal'); closeDialog('qr-modal'); } });
   $('encrypt-signs').addEventListener('change', event => {

@@ -828,51 +828,56 @@ button.person-row:active { transform: scale(.98); }
   }
 }
 
-.popout:has(.popout-btn:active) {
-  --corner-color: #0005;
-  --corner-multiplier: 0.95;
-}
-.popout:has(.popout-btn:active) .popout-btn {
-  transform: scale(0.95);
-  filter: drop-shadow(0 10px 4px #0002);
-  -webkit-filter: drop-shadow(0 10px 4px #0002);
-}
-.popout:has(.popout-btn:active) .popout-top,
-.popout:has(.popout-btn:active) .popout-bottom {
-  transform: translateY(0px) scale(0.5);
-}
-.popout:has(.popout-btn:active) .popout-text {
-  filter: drop-shadow(0 1px 0 #fff6) drop-shadow(0 -1px 0 #0002) drop-shadow(0px 6px 2px #0003);
-  -webkit-filter: drop-shadow(0 1px 0 #fff6) drop-shadow(0 -1px 0 #0002) drop-shadow(0px 6px 2px #0003);
-  transform: scale(1);
-}
-.popout:has(.popout-btn:active) .popout-corner:nth-of-type(1) {
-  transform: translate(calc(-1 * var(--corner-multiplier) * var(--corner-dist)), calc(-1 * var(--corner-multiplier) * var(--corner-dist))) rotate(90deg);
-  filter: drop-shadow(-10px 10px 2px var(--corner-color)) drop-shadow(-20px 20px 3px var(--corner-color));
-  -webkit-filter: drop-shadow(-10px 10px 2px var(--corner-color)) drop-shadow(-20px 20px 3px var(--corner-color));
-}
-.popout:has(.popout-btn:active) .popout-corner:nth-of-type(2) {
-  transform: translate(calc(var(--corner-multiplier) * var(--corner-dist)), calc(-1 * var(--corner-multiplier) * var(--corner-dist))) rotate(180deg);
-  filter: drop-shadow(-10px 10px 2px var(--corner-color)) drop-shadow(-20px 20px 3px var(--corner-color));
-  -webkit-filter: drop-shadow(-10px 10px 2px var(--corner-color)) drop-shadow(-20px 20px 3px var(--corner-color));
-}
-@-moz-document url-prefix() {
+/* The press squeeze is for a mouse only. On a phone the button opens as soon as the finger touches it; Android also
+   applies :active only after the finger lifts, so the drawers snapped back in and out again before the sheet opened. */
+@media (hover: hover) and (pointer: fine) {
+  .popout:has(.popout-btn:active) {
+    --corner-color: #0005;
+    --corner-multiplier: 0.95;
+  }
+  .popout:has(.popout-btn:active) .popout-btn {
+    transform: scale(0.95);
+    filter: drop-shadow(0 10px 4px #0002);
+    -webkit-filter: drop-shadow(0 10px 4px #0002);
+  }
+  .popout:has(.popout-btn:active) .popout-top,
+  .popout:has(.popout-btn:active) .popout-bottom {
+    transform: translateY(0px) scale(0.5);
+  }
+  .popout:has(.popout-btn:active) .popout-text {
+    filter: drop-shadow(0 1px 0 #fff6) drop-shadow(0 -1px 0 #0002) drop-shadow(0px 6px 2px #0003);
+    -webkit-filter: drop-shadow(0 1px 0 #fff6) drop-shadow(0 -1px 0 #0002) drop-shadow(0px 6px 2px #0003);
+    transform: scale(1);
+  }
+  .popout:has(.popout-btn:active) .popout-corner:nth-of-type(1) {
+    transform: translate(calc(-1 * var(--corner-multiplier) * var(--corner-dist)), calc(-1 * var(--corner-multiplier) * var(--corner-dist))) rotate(90deg);
+    filter: drop-shadow(-10px 10px 2px var(--corner-color)) drop-shadow(-20px 20px 3px var(--corner-color));
+    -webkit-filter: drop-shadow(-10px 10px 2px var(--corner-color)) drop-shadow(-20px 20px 3px var(--corner-color));
+  }
   .popout:has(.popout-btn:active) .popout-corner:nth-of-type(2) {
-    filter: drop-shadow(10px -10px 2px var(--corner-color)) drop-shadow(20px -20px 3px var(--corner-color));
+    transform: translate(calc(var(--corner-multiplier) * var(--corner-dist)), calc(-1 * var(--corner-multiplier) * var(--corner-dist))) rotate(180deg);
+    filter: drop-shadow(-10px 10px 2px var(--corner-color)) drop-shadow(-20px 20px 3px var(--corner-color));
+    -webkit-filter: drop-shadow(-10px 10px 2px var(--corner-color)) drop-shadow(-20px 20px 3px var(--corner-color));
+  }
+  @-moz-document url-prefix() {
+    .popout:has(.popout-btn:active) .popout-corner:nth-of-type(2) {
+      filter: drop-shadow(10px -10px 2px var(--corner-color)) drop-shadow(20px -20px 3px var(--corner-color));
+    }
+  }
+  .popout:has(.popout-btn:active) .popout-corner:nth-of-type(3) {
+    transform: translate(calc(var(--corner-multiplier) * var(--corner-dist)), calc(var(--corner-multiplier) * var(--corner-dist))) rotate(-90deg);
+    filter: drop-shadow(-10px 10px 2px var(--corner-color)) drop-shadow(-20px 20px 3px var(--corner-color));
+    -webkit-filter: drop-shadow(-10px 10px 2px var(--corner-color)) drop-shadow(-20px 20px 3px var(--corner-color));
+  }
+  .popout:has(.popout-btn:active) .popout-corner:nth-of-type(4) {
+    transform: translate(calc(-1 * var(--corner-multiplier) * var(--corner-dist)), calc(var(--corner-multiplier) * var(--corner-dist))) rotate(0deg);
+    filter: drop-shadow(-10px 10px 2px var(--corner-color)) drop-shadow(-20px 20px 3px var(--corner-color));
+    -webkit-filter: drop-shadow(-10px 10px 2px var(--corner-color)) drop-shadow(-20px 20px 3px var(--corner-color));
   }
 }
-.popout:has(.popout-btn:active) .popout-corner:nth-of-type(3) {
-  transform: translate(calc(var(--corner-multiplier) * var(--corner-dist)), calc(var(--corner-multiplier) * var(--corner-dist))) rotate(-90deg);
-  filter: drop-shadow(-10px 10px 2px var(--corner-color)) drop-shadow(-20px 20px 3px var(--corner-color));
-  -webkit-filter: drop-shadow(-10px 10px 2px var(--corner-color)) drop-shadow(-20px 20px 3px var(--corner-color));
-}
-.popout:has(.popout-btn:active) .popout-corner:nth-of-type(4) {
-  transform: translate(calc(-1 * var(--corner-multiplier) * var(--corner-dist)), calc(var(--corner-multiplier) * var(--corner-dist))) rotate(0deg);
-  filter: drop-shadow(-10px 10px 2px var(--corner-color)) drop-shadow(-20px 20px 3px var(--corner-color));
-  -webkit-filter: drop-shadow(-10px 10px 2px var(--corner-color)) drop-shadow(-20px 20px 3px var(--corner-color));
-}
 .popout-btn:focus-visible { box-shadow: var(--focus); }
-.popout-btn { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+/* No browser gesture on the button: a finger that moves a little while pressing no longer cancels the press. */
+.popout-btn { touch-action: none; -webkit-tap-highlight-color: transparent; -webkit-touch-callout: none; user-select: none; }
 
 @keyframes popout-hue {
   0%, 100% { filter: hue-rotate(0deg); -webkit-filter: hue-rotate(0deg); }
