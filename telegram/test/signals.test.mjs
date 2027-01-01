@@ -10,12 +10,14 @@ import registerDeviceKey from '../tgcloud/endpoints/registerDeviceKey.js';
 import getDeviceKeys from '../tgcloud/endpoints/getDeviceKeys.js';
 import listSealedSignals from '../tgcloud/endpoints/listSealedSignals.js';
 import ackSealedSignals from '../tgcloud/endpoints/ackSealedSignals.js';
+import listPlainSignals from '../tgcloud/endpoints/listPlainSignals.js';
+import removeNativeContact from '../tgcloud/endpoints/removeNativeContact.js';
 import setLocationMode from '../tgcloud/endpoints/setLocationMode.js';
 import putSealedLocation from '../tgcloud/endpoints/putSealedLocation.js';
 import getSealedLocations from '../tgcloud/endpoints/getSealedLocations.js';
 import onMessage from '../tgcloud/handlers/message.js';
 import { nativeStore } from '../tgcloud/lib/nativeStore.js';
-import { SIGN_EMOJI, SIGNAL_KINDS, SIGNALS_PER_HOUR } from '../tgcloud/lib/sealed.js';
+import { PLAIN_SIGNAL_TTL_MS, SIGN_EMOJI, SIGNAL_KINDS, SIGNALS_PER_HOUR, signals } from '../tgcloud/lib/sealed.js';
 import * as signs from '../miniapp/signs.js';
 import { context, generateIdentity, open, seal } from '../miniapp/crypto.js';
 
@@ -47,6 +49,26 @@ test('a plain sign arrives as a Telegram message in the recipient’s language',
   assert.equal(sent[0].chat_id, bob.id);
   assert.match(sent[0].text, /^Alice Martin vous fait signe : /);
   assert.ok(sent[0].reply_markup.inline_keyboard[0][0].web_app.url.startsWith('https://'));
+});
+
+test('a plain sign also waits in the recipient’s Halo for 48 hours, and its button opens the sender', async () => {
+  await sendSignal({ mode: 'plain', kind: 'arrived', emoji: '🏡', recipientIds: [bob.id] }, ctx(alice));
+  assert.ok(sent[0].reply_markup.inline_keyboard[0][0].web_app.url.endsWith(`?inbox=${alice.id}`));
+  const { signals: inbox } = await listPlainSignals({}, ctx(bob));
+  assert.equal(inbox.length, 1);
+  assert.deepEqual({ senderId: inbox[0].senderId, kind: inbox[0].kind, emoji: inbox[0].emoji }, { senderId: alice.id, kind: 'arrived', emoji: '🏡' });
+  // Only the recipient sees it.
+  assert.equal((await listPlainSignals({}, ctx(alice))).signals.length, 0);
+  // Expired copies are not listed, and pruning deletes them.
+  assert.equal((await signals.plainInbox(bob.id, Date.now() + PLAIN_SIGNAL_TTL_MS + 1)).length, 0);
+  await signals.prune(Date.now() + PLAIN_SIGNAL_TTL_MS + 1);
+  assert.equal((await listPlainSignals({}, ctx(bob))).signals.length, 0);
+});
+
+test('plain signs from someone no longer in the circle are not listed', async () => {
+  await sendSignal({ mode: 'plain', kind: 'fine', recipientIds: [bob.id] }, ctx(alice));
+  await removeNativeContact({ contactId: alice.id }, ctx(bob));
+  assert.equal((await listPlainSignals({}, ctx(bob))).signals.length, 0);
 });
 
 test('the chosen emoji leads the Telegram message, and only listed emoji are accepted', async () => {

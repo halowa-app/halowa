@@ -36,6 +36,8 @@ export default async function (input, ctx) {
   const sender = await syncNativeProfile(user);
   await signals.record(user.id);
   const reached = mode === 'sealed' ? await signals.seal(user.id, envelopes, recipientIds) : new Set(recipientIds);
+  // The Mini App shows plain signs too; the copy expires after 48 hours.
+  if (mode === 'plain') await signals.keepPlain(user.id, recipientIds, input.kind, input.emoji);
   const delivered = [];
   const unreachable = [];
   const noKey = recipientIds.filter(id => !reached.has(id));
@@ -46,7 +48,9 @@ export default async function (input, ctx) {
     const plain = mode === 'plain' && tr(reader, 'sigPlain', { name: sender.name, phrase: tr(reader, `sig_${input.kind}`) });
     const text = mode === 'plain' ? (input.emoji ? `${input.emoji} ${plain}` : plain) : tr(reader, 'sigSealed');
     try {
-      await api.sendMessage({ chat_id: id, text, reply_markup: openHaloButton(tr(reader, 'btnOpen'), mode === 'sealed' ? '?inbox=1' : '') });
+      // "Open Halo" opens the sender's sheet. A sealed sign's button names no one: Halo opens the newest unread sign instead.
+      const query = mode === 'sealed' ? '?inbox=1' : `?inbox=${user.id}`;
+      await api.sendMessage({ chat_id: id, text, reply_markup: openHaloButton(tr(reader, 'btnOpen'), query) });
       delivered.push(id);
     } catch (error) {
       // Usually the recipient never started the bot or blocked it. A sealed sign still waits in their Halo inbox.

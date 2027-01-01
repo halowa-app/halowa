@@ -1063,6 +1063,30 @@ button.person-row:active { transform: scale(.98); }
 }
 .story-item-emoji { font-size: 34px; }
 .story-item .icon { width: 18px; height: 18px; color: var(--lilac-ink); }
+.story-title { display: grid; gap: 2px; min-width: 0; }
+.story-title span { color: var(--ink-3); font-size: var(--text-sm); font-weight: 600; }
+.story-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.story-how { display: inline-flex; align-items: center; gap: 4px; padding: 1px 8px; border-radius: var(--r-pill); background: var(--cream); color: var(--ink-2); font-size: 12px; font-weight: 800; }
+.story-how.sealed { background: var(--lilac-soft, var(--cream)); color: var(--lilac-ink); }
+.story-item .story-how .icon { width: 12px; height: 12px; }
+.story-more { margin: 2px 4px 0; color: var(--ink-3); font-size: var(--text-sm); font-weight: 600; text-align: center; }
+.story-actions { display: flex; gap: 8px; margin-top: 8px; }
+.story-actions .story-reply { flex: 1; }
+/* Last sign received, on the avatar's top corner: its own button (the avatar itself picks the recipient). */
+.orbit-sign {
+  --r: calc(var(--orbit) / 2 - var(--av) / 2);
+  position: absolute; z-index: 2; left: 50%; top: 50%; width: 28px; height: 28px; padding: 0; border: 0; border-radius: 50%;
+  margin: calc(var(--av) / -2 - 10px) 0 0 calc(var(--av) / 2 - 12px);
+  display: grid; place-items: center; background: var(--paper); box-shadow: 0 0 0 2px var(--cream), var(--shadow-sm);
+  transform: rotate(var(--a)) translateX(var(--r)) rotate(calc(-1 * var(--a)));
+  font-size: 17px; line-height: 1; cursor: pointer;
+}
+[dir='rtl'] .orbit-sign { margin: calc(var(--av) / -2 - 10px) calc(var(--av) / 2 - 12px) 0 0; }
+/* A slightly larger touch area, kept off the avatar's middle. */
+.orbit-sign::before { content: ''; position: absolute; inset: -5px; border-radius: 50%; }
+.orbit-sign.unread { box-shadow: 0 0 0 2px var(--cream), 0 0 0 4.5px var(--lilac-ink), var(--shadow-sm); }
+.orbit-sign:active { transform: rotate(var(--a)) translateX(var(--r)) rotate(calc(-1 * var(--a))) scale(.9); }
+.orbit-sign:focus-visible { outline: none; box-shadow: var(--focus); }
 
 /* ───────────── Cozy: the signs screen fits one screen ─────────────
    No scrolling: the circle takes the height the other blocks leave, and the emoji button and avatars follow its size. */

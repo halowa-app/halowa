@@ -44,6 +44,7 @@ const ICONS = {
   share: '<path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><path d="m16 6-4-4-4 4"/><path d="M12 2v13"/>',
   archive: '<rect width="20" height="5" x="2" y="3" rx="1"/><path d="M4 8v11a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8"/><path d="M10 12h4"/>',
   undo: '<path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5a5.5 5.5 0 0 1-5.5 5.5H11"/>',
+  reply: '<path d="M9 17 4 12l5-5"/><path d="M20 18v-2a4 4 0 0 0-4-4H4"/>',
   help: '<circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><path d="M12 17h.01"/>',
   globe: '<circle cx="12" cy="12" r="10"/><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"/><path d="M2 12h20"/>',
   settings: '<path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/>',
@@ -443,6 +444,22 @@ function orbitPerson(person, index, count, named) {
   return node;
 }
 
+// The last sign a person sent sits on their avatar; it opens their sheet. Tapping the avatar still picks them as a recipient.
+const lastSignOf = id => state.inbox.find(sign => sign.senderId === id);
+const unreadFrom = id => { const last = lastSignOf(id); return Boolean(last && last.at > (readJson(seenKey(), {})[id] || 0)); };
+function orbitSign(person, index, count) {
+  const last = lastSignOf(person.id);
+  if (!last) return null;
+  const unread = unreadFrom(person.id);
+  const node = button('', () => openStory(person), `orbit-sign${unread ? ' unread' : ''}`);
+  node.style.setProperty('--a', `${-90 + (360 / count) * index}deg`);
+  node.setAttribute('aria-label', t(unread ? 'storyUnread' : 'storyOpen', { name: person.name }));
+  const emoji = emojiNode(last.emoji || KIND_EMOJI[last.kind], 'emoji');
+  emoji.setAttribute('aria-hidden', 'true');
+  node.append(emoji);
+  return node;
+}
+
 function renderSignals() {
   const people = approvedPeople();
   if (!state.recipientsRestored && state.self) {
@@ -460,7 +477,11 @@ function renderSignals() {
   const named = shown.length <= 6;
   $('orbit').style.setProperty('--av-max', `${shown.length <= 6 ? 52 : shown.length <= 9 ? 44 : 38}px`);
   $('orbit').classList.toggle('named', named);
-  shown.forEach((person, index) => orbit.append(orbitPerson(person, index, shown.length, named)));
+  shown.forEach((person, index) => {
+    orbit.append(orbitPerson(person, index, shown.length, named));
+    const badge = orbitSign(person, index, shown.length);
+    if (badge) orbit.append(badge);
+  });
   if (!people.length) {
     const invite = button('', () => showTab('contacts'), 'orbit-person orbit-invite', 'userPlus');
     invite.style.setProperty('--a', '-90deg');
@@ -565,33 +586,63 @@ function fillStories(list, onMap) {
   if (onMap) list.append(action(t('invite'), 'userPlus', () => showTab('contacts')));
 }
 
+// A person's sheet: their three latest signs (how each one came), then Reply, and Map when they share a position.
 function openStory(person) {
   const signs = state.inbox.filter(sign => sign.senderId === person.id);
   const name = create('h2', '', person.name);
   name.id = 'story-name';
-  $('story-head').replaceChildren(avatar(person), name);
+  const point = state.positions.find(position => position.ownerId === person.id);
+  const title = create('div', 'story-title');
+  title.append(name, create('span', '', point ? t('positionAt', { time: elapsed(point.updatedAt) }) : t('notShared')));
+  $('story-head').replaceChildren(avatar(person), title);
   const list = $('story-list');
   list.replaceChildren();
-  if (!signs.length) list.append(create('p', 'empty', t('noSignYet')));
-  for (const sign of signs) {
+  if (!signs.length) list.append(create('p', 'empty', t('noSignReceived')));
+  for (const sign of signs.slice(0, 3)) {
     const row = create('div', 'story-item');
     const emoji = emojiNode(sign.emoji || KIND_EMOJI[sign.kind], 'story-item-emoji emoji');
     emoji.setAttribute('aria-hidden', 'true');
     const copy = create('span', 'inbox-copy');
-    copy.append(create('strong', '', phraseOf(sign.kind)), create('span', '', elapsed(sign.at)));
-    const lock = icon('lock');
-    lock.setAttribute('role', 'img');
-    lock.setAttribute('aria-label', t('inboxEncrypted'));
-    row.append(emoji, copy, lock);
+    const meta = create('span', 'story-meta');
+    const how = create('span', `story-how${sign.plain ? '' : ' sealed'}`);
+    if (!sign.plain) how.append(icon('lock'));
+    how.append(document.createTextNode(t(sign.plain ? 'viaTelegram' : 'inboxEncrypted')));
+    meta.append(create('span', '', elapsed(sign.at)), how);
+    copy.append(create('strong', '', phraseOf(sign.kind)), meta);
+    row.append(emoji, copy);
     list.append(row);
   }
+  if (signs.length > 3) list.append(create('p', 'story-more', t('signsKept')));
+  const actions = create('div', 'story-actions');
+  actions.append(button(t('reply'), () => replyTo(person), 'pill-button story-reply', 'reply'));
+  if (point) actions.append(button(t('tabMap'), () => { closeDialog('story-modal'); showTab('map'); focusPoint(point); }, 'pill-button pill-light', 'pin'));
+  list.append(actions);
   if (signs.length) {
     const seen = readJson(seenKey(), {});
     seen[person.id] = signs[0].at;
     localStorage.setItem(seenKey(), JSON.stringify(seen));
     renderStories();
+    renderSignals();
   }
   openDialog('story-modal');
+}
+
+// Reply: that person alone becomes the recipient; choosing the sign and sliding stay the usual gesture.
+function replyTo(person) {
+  closeDialog('story-modal');
+  state.signalRecipients.clear();
+  state.signalRecipients.add(person.id);
+  showTab('signals');
+  haptic('step');
+  renderSendState();
+  $('signal-note').textContent = t('replyTo', { name: person.name });
+}
+
+// From the bot's "Open Halo": ?inbox=<sender id> opens that person; ?inbox=1 (encrypted, names no one) the newest unread.
+function openInboxFromLink(value) {
+  const person = /^\d+$/.test(value || '') && value !== '1' ? approvedPeople().find(contact => String(contact.id) === value) : null;
+  if (person) openStory(person);
+  else if (value) openFirstUnreadStory();
 }
 
 function openFirstUnreadStory() {
@@ -658,13 +709,22 @@ async function loadInbox() {
   if (demoMode || !state.self) return;
   try {
     await state.deviceReady;
-    const { opened, unreadable } = await receiveSigns(call, state.self.id);
-    if (opened.length) {
-      const known = new Set(state.inbox.map(item => item.id));
-      state.inbox = [...opened.filter(item => !known.has(item.id)), ...state.inbox].sort((a, b) => b.at - a.at).slice(0, 30);
+    // Encrypted signs are decrypted here and deleted from the server; plain ones are a 48-hour copy of the bot's message.
+    const [{ opened, unreadable }, plain] = await Promise.all([
+      receiveSigns(call, state.self.id),
+      call('listPlainSignals', {}).then(result => result.signals).catch(() => []),
+    ]);
+    const received = [...opened, ...plain.filter(sign => SIGNAL_KINDS.includes(sign.kind)).map(sign => ({
+      id: `p:${sign.id}`, senderId: sign.senderId, kind: sign.kind,
+      emoji: SIGN_EMOJI.includes(sign.emoji) ? sign.emoji : null, at: sign.createdAt, plain: true }))];
+    const known = new Set(state.inbox.map(item => item.id));
+    const fresh = received.filter(item => !known.has(item.id));
+    if (fresh.length) {
+      state.inbox = [...fresh, ...state.inbox].sort((a, b) => b.at - a.at).slice(0, 60);
       localStorage.setItem(inboxKey(), JSON.stringify(state.inbox));
-      haptic('success');
+      if (opened.length) haptic('success');
     }
+    renderSignals();
     renderStories();
     if (unreadable) $('signal-note').textContent = t('inboxUnreadable');
   } catch (error) {
@@ -1414,7 +1474,7 @@ async function initialize() {
   // Publishing this device's public key lets contacts encrypt for it; the private key stays here.
   state.deviceReady = demoMode ? Promise.resolve() : registerDevice(call).catch(error => console.warn('Halo device key', error));
   loadContacts().then(() => state.inboxLoaded).then(() => {
-    if (new URLSearchParams(window.location.search).get('inbox') === '1') openFirstUnreadStory();
+    openInboxFromLink(new URLSearchParams(window.location.search).get('inbox'));
     receiveInviteCode();
   }).catch(error => setStatus(error.message, true));
   window.setInterval(() => { if (!document.hidden) loadPositions(); }, 15_000);

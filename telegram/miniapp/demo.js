@@ -17,9 +17,14 @@ const demoData = {
   ],
 };
 
-// A sign received end-to-end encrypted, as the inbox shows it once decrypted on the device.
+// Signs received: encrypted ones as the inbox shows them once decrypted on the device, and a plain one.
 export function demoInbox() {
-  return [{ id: 'demo-sign', senderId: 9001, kind: 'arrived', emoji: '🏡', at: Date.now() - 8 * 60_000 }];
+  return [
+    { id: 'demo-sign', senderId: 9001, kind: 'arrived', emoji: '🏡', at: Date.now() - 8 * 60_000 },
+    // A plain sign, as the 48-hour copy of the bot's message shows it.
+    { id: 'p:demo-plain', senderId: 9002, kind: 'fine', emoji: '😊', at: Date.now() - 20 * 3_600_000, plain: true },
+    { id: 'demo-sign-2', senderId: 9001, kind: 'thinking', emoji: '💭', at: Date.now() - 26 * 3_600_000 },
+  ];
 }
 
 export function demoCall(name, input = {}) {

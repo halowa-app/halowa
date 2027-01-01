@@ -1,6 +1,6 @@
 import { db } from 'sdk';
 import { and, eq, lt } from 'sdk/db';
-import { deviceKeys, nativeLivePositions, sealedLocations, sealedSignals, signalEvents, userSettings } from '../schema.js';
+import { deviceKeys, nativeLivePositions, plainSignals, sealedLocations, sealedSignals, signalEvents, userSettings } from '../schema.js';
 import { maxLocationAgeMs } from './nativeLocation.js';
 
 // Everything here stores or forwards ciphertext produced by the Mini App (miniapp/crypto.js).
@@ -11,6 +11,8 @@ export const MAX_DEVICES = 5;
 export const MAX_RECIPIENTS = 20;
 export const SIGNALS_PER_HOUR = 30;
 export const SEALED_SIGNAL_TTL_MS = 7 * 24 * hourMs;
+export const PLAIN_SIGNAL_TTL_MS = 48 * hourMs;
+export const PLAIN_INBOX_MAX = 50;
 export const SIGNAL_KINDS = ['fine', 'arrived', 'thinking', 'miss', 'allGood', 'safe'];
 // Same list as miniapp/signs.js: the emoji a sender may put in front of a sign.
 export const SIGN_EMOJI = ['😊', '🏡', '💭', '💕', '☀️', '😌', '❤️', '🥰', '🤗', '✨', '☕', '🌙', '😘', '🥺', '🎉', '😴'];
@@ -86,8 +88,20 @@ export const signals = {
       await db.delete(sealedSignals).where(and(eq(sealedSignals.id, id), eq(sealedSignals.recipientId, userId), eq(sealedSignals.deviceId, deviceId))).run();
     }
   },
+  // Plain signs: one row per recipient, read by every device of that person until it expires (no acknowledgement).
+  async keepPlain(senderId, recipientIds, kind, emoji, now = Date.now()) {
+    for (const recipientId of recipientIds) {
+      await db.insert(plainSignals).values({ id: randomId(), recipientId, senderId, kind, emoji: emoji || null, createdAt: now }).run();
+    }
+  },
+  async plainInbox(userId, now = Date.now()) {
+    const rows = await db.select().from(plainSignals).where(eq(plainSignals.recipientId, userId)).all();
+    return rows.filter(row => row.createdAt > now - PLAIN_SIGNAL_TTL_MS).sort((a, b) => b.createdAt - a.createdAt).slice(0, PLAIN_INBOX_MAX)
+      .map(row => ({ id: row.id, senderId: row.senderId, kind: row.kind, emoji: row.emoji || null, createdAt: row.createdAt }));
+  },
   async prune(now = Date.now()) {
     await db.delete(signalEvents).where(lt(signalEvents.createdAt, now - hourMs)).run();
+    await db.delete(plainSignals).where(lt(plainSignals.createdAt, now - PLAIN_SIGNAL_TTL_MS)).run();
     await db.delete(sealedSignals).where(lt(sealedSignals.createdAt, now - SEALED_SIGNAL_TTL_MS)).run();
   },
 };

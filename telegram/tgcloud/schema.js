@@ -96,6 +96,17 @@ export const sealedSignals = table('sealed_signals', {
   createdAt: integer('created_at').notNull(),
 });
 
+// A copy of each plain (unencrypted) sign, so the Mini App can show it too, not only the bot's message.
+// The bot already wrote it in clear to the recipient: this keeps who, which preset sign and when, for 48 hours.
+export const plainSignals = table('plain_signals', {
+  id: text('id').primaryKey(),
+  recipientId: integer('recipient_id').notNull(),
+  senderId: integer('sender_id').notNull(),
+  kind: text('kind').notNull(),
+  emoji: text('emoji'),
+  createdAt: integer('created_at').notNull(),
+});
+
 // 'telegram': live location shared in the bot chat (works in the background, readable by Telegram and the server).
 // 'halo': position encrypted by the Mini App for each allowed contact (only while Halo is open).
 export const userSettings = table('user_settings', {
