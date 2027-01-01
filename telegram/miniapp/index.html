@@ -151,13 +151,17 @@
           </fieldset>
           <div class="settings-group">
             <p class="settings-label" data-i18n="helpTitle">Help and support</p>
+            <button id="settings-faq" class="settings-row" type="button" aria-haspopup="dialog">
+              <span class="switch-icon" aria-hidden="true"><span class="icon" data-icon="help"></span></span>
+              <span class="switch-copy"><strong data-i18n="faqTitle">FAQ</strong><small data-i18n="faqHint"></small></span>
+              <span class="icon icon-flip" data-icon="chevron" aria-hidden="true"></span>
+            </button>
             <button id="settings-bot" class="settings-row" type="button">
               <span class="switch-icon" aria-hidden="true"><span class="icon" data-icon="send"></span></span>
               <span class="switch-copy"><strong data-i18n="helpBot">Open @halowa_bot</strong><small data-i18n="helpBotHint"></small></span>
               <span class="icon icon-flip" data-icon="chevron" aria-hidden="true"></span>
             </button>
           </div>
-          <p class="settings-about" data-i18n="aboutLine">Halo for Telegram</p>
         </section>
       </main>
 
@@ -203,6 +207,14 @@
           <button class="icon-button signal-close" type="button" data-close data-i18n-aria="close" aria-label="Close"><span class="icon" data-icon="x" aria-hidden="true"></span></button>
           <h2 id="language-title" data-i18n="language">Language</h2>
           <div id="language-list" class="language-list" role="radiogroup" aria-labelledby="language-title"></div>
+        </div>
+      </div>
+      <div id="faq-modal" class="signal-modal hidden" role="dialog" aria-modal="true" aria-labelledby="faq-title">
+        <div class="signal-dialog">
+          <span class="dialog-grabber" aria-hidden="true"></span>
+          <button class="icon-button signal-close" type="button" data-close data-i18n-aria="close" aria-label="Close"><span class="icon" data-icon="x" aria-hidden="true"></span></button>
+          <h2 id="faq-title" data-i18n="faqTitle">FAQ</h2>
+          <div id="faq-list" class="faq-list"></div>
         </div>
       </div>
       <div id="qr-modal" class="signal-modal hidden" role="dialog" aria-modal="true" aria-labelledby="qr-title">

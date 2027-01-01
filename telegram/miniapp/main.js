@@ -44,6 +44,7 @@ const ICONS = {
   share: '<path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><path d="m16 6-4-4-4 4"/><path d="M12 2v13"/>',
   archive: '<rect width="20" height="5" x="2" y="3" rx="1"/><path d="M4 8v11a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8"/><path d="M10 12h4"/>',
   undo: '<path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5a5.5 5.5 0 0 1-5.5 5.5H11"/>',
+  help: '<circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><path d="M12 17h.01"/>',
   globe: '<circle cx="12" cy="12" r="10"/><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"/><path d="M2 12h20"/>',
   settings: '<path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/>',
   copy: '<rect width="13" height="13" x="8" y="8" rx="3"/><path d="M4 16c-1.1 0-2-.9-2-2V5c0-1.66 1.34-3 3-3h9c1.1 0 2 .9 2 2"/>',
@@ -1211,6 +1212,21 @@ function initializeLanguagePicker() {
   });
 }
 
+// ───────────── Settings: FAQ ─────────────
+function openFaq() {
+  const list = $('faq-list');
+  if (!list.childElementCount) {
+    list.replaceChildren(...t('faq').map(([question, answer]) => {
+      const item = create('details', 'faq-item');
+      const summary = create('summary');
+      summary.append(create('span', '', question), icon('chevron'));
+      item.append(summary, create('p', '', answer));
+      return item;
+    }));
+  }
+  openDialog('faq-modal');
+}
+
 function showTab(tab) {
   state.tab = tab;
   const contacts = tab === 'contacts';
@@ -1346,14 +1362,14 @@ async function initialize() {
   emojiButton.addEventListener('contextmenu', event => event.preventDefault());
   buildEmojiGrid();
   $('emoji-default').addEventListener('click', () => { state.signalEmoji = null; renderSendState(); closeDialog('emoji-modal'); });
-  for (const id of ['emoji-modal', 'story-modal', 'qr-modal', 'language-modal']) {
+  for (const id of ['emoji-modal', 'story-modal', 'qr-modal', 'language-modal', 'faq-modal']) {
     $(id).addEventListener('click', event => {
       // A sheet that opens under the finger receives the click of the touch that opened it: not a tap on the backdrop.
       if (event.target === $(id) && performance.now() - dialogOpenedAt < 450) return;
       if (event.target === $(id) || event.target.closest('[data-close]')) closeDialog(id);
     });
   }
-  document.addEventListener('keydown', event => { if (event.key === 'Escape') { closeDialog('emoji-modal'); closeDialog('story-modal'); closeDialog('qr-modal'); closeDialog('language-modal'); } });
+  document.addEventListener('keydown', event => { if (event.key === 'Escape') { closeDialog('emoji-modal'); closeDialog('story-modal'); closeDialog('qr-modal'); closeDialog('language-modal'); closeDialog('faq-modal'); } });
   // The same choice from the top bar of the Signs screen and from Settings.
   const setSealed = on => {
     state.signalMode = on ? 'sealed' : 'plain';
@@ -1366,6 +1382,7 @@ async function initialize() {
   $('encrypt-signs').addEventListener('change', event => setSealed(event.target.checked));
   $('settings-encrypt').addEventListener('change', event => setSealed(event.target.checked));
   $('settings-encrypt').checked = state.signalMode === 'sealed';
+  $('settings-faq').addEventListener('click', openFaq);
   $('settings-bot').addEventListener('click', () => (demoMode ? setStatus(t('demoNoLocation')) : openBot()));
   $('tab-settings').addEventListener('click', () => showTab('settings'));
   initializeLanguagePicker();
