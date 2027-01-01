@@ -1138,6 +1138,10 @@ button.person-row:active { transform: scale(.98); }
   font-size: var(--text-sm); font-weight: 700; box-shadow: var(--glass-ink-shadow); animation: fade-in .2s var(--ease-out);
 }
 .map-toast.error { background: var(--coral); }
+/* Long messages wrap inside the screen with a margin on each side, never touching its edges. */
+.map-toast { box-sizing: border-box; max-width: min(calc(100vw - 40px), 440px); text-align: center; overflow-wrap: anywhere; line-height: 1.35; }
+.map-toast:not(:empty) { border-radius: 18px; }
+#map-dock .map-toast { align-self: center; }
 .tab-dot { top: -3px; inset-inline-start: auto; inset-inline-end: -5px; min-width: 10px; width: 10px; height: 10px; padding: 0; background: var(--accent); }
 
 /* ───────────── Signs: header and rows in the style of the circle list ─────────────

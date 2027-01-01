@@ -726,7 +726,7 @@ async function loadInbox() {
     }
     renderSignals();
     renderStories();
-    if (unreadable) $('signal-note').textContent = t('inboxUnreadable');
+    if (unreadable) { $('signal-note').textContent = t('inboxUnreadable'); setStatus(t('inboxUnreadable'), true); }
   } catch (error) {
     console.warn('Halo inbox', error);
   }
@@ -757,6 +757,12 @@ async function sendSign(kind, emoji) {
     if (result.noKey.length) parts.push(t('signNoKey', { names: listOf(result.noKey) }));
     note.textContent = parts.join(' ');
     if (!reached.length) haptic('error');
+    // The ball only says "Sent to …": who was not reached shows as a message once it has gone.
+    const missed = parts.slice(reached.length ? 1 : 0);
+    if (reached.length && missed.length) {
+      const warn = result.noKey.length > 0 || (!sealed && result.unreachable.length > 0);
+      window.setTimeout(() => setStatus(missed.join(' '), warn), 2200);
+    }
     return reached;
   } catch (error) {
     note.textContent = error.message;

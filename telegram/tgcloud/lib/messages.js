@@ -1,7 +1,7 @@
 // Generated from the Mini App translations: server errors and bot messages, one entry per official Telegram language.
 export const messages = {
   "en": {
-    invalidId: "Invalid Halo ID.",
+    invalidId: "Invalid Halo code.",
     alreadyInvited: "You already have an invitation with this person.",
     inviteBlocked: "This person can’t be invited right now.",
     inviteLimit: "Too many invitations sent today. Try again tomorrow.",
@@ -39,7 +39,7 @@ export const messages = {
     sig_safe: "I’m safe.",
   },
   "ar": {
-    invalidId: "معرّف Halo غير صالح.",
+    invalidId: "رمز Halo غير صالح.",
     alreadyInvited: "توجد دعوة بالفعل مع هذا الشخص.",
     inviteBlocked: "لا يمكن دعوة هذا الشخص حاليًا.",
     inviteLimit: "أُرسلت دعوات كثيرة جدًا اليوم. حاول مجددًا غدًا.",
@@ -77,7 +77,7 @@ export const messages = {
     sig_safe: "أنا في أمان.",
   },
   "be": {
-    invalidId: "Няправільны ID у Halo.",
+    invalidId: "Няправільны код Halo.",
     alreadyInvited: "Запрашэнне з гэтым чалавекам ужо існуе.",
     inviteBlocked: "Зараз гэтага чалавека нельга запрасіць.",
     inviteLimit: "Сёння адпраўлена занадта шмат запрашэнняў. Паспрабуйце заўтра.",
@@ -115,7 +115,7 @@ export const messages = {
     sig_safe: "Я ў бяспецы.",
   },
   "ca": {
-    invalidId: "ID de Halo no vàlid.",
+    invalidId: "Codi de Halo no vàlid.",
     alreadyInvited: "Ja hi ha una invitació amb aquesta persona.",
     inviteBlocked: "Ara mateix no es pot convidar aquesta persona.",
     inviteLimit: "Avui has enviat massa invitacions. Torna-ho a provar demà.",
@@ -153,7 +153,7 @@ export const messages = {
     sig_safe: "Estic segur/segura.",
   },
   "cs": {
-    invalidId: "Neplatné ID v Halo.",
+    invalidId: "Neplatný kód Halo.",
     alreadyInvited: "S touto osobou už pozvánka existuje.",
     inviteBlocked: "Tuto osobu teď nelze pozvat.",
     inviteLimit: "Dnes bylo odesláno příliš mnoho pozvánek. Zkuste to zítra.",
@@ -191,7 +191,7 @@ export const messages = {
     sig_safe: "Jsem v bezpečí.",
   },
   "de": {
-    invalidId: "Ungültige Halo-ID.",
+    invalidId: "Ungültiger Halo-Code.",
     alreadyInvited: "Mit dieser Person besteht bereits eine Einladung.",
     inviteBlocked: "Diese Person kann im Moment nicht eingeladen werden.",
     inviteLimit: "Heute wurden zu viele Einladungen gesendet. Versuche es morgen erneut.",
@@ -229,7 +229,7 @@ export const messages = {
     sig_safe: "Ich bin in Sicherheit.",
   },
   "es": {
-    invalidId: "ID de Halo no válido.",
+    invalidId: "Código de Halo no válido.",
     alreadyInvited: "Ya existe una invitación con esta persona.",
     inviteBlocked: "No se puede invitar a esta persona por ahora.",
     inviteLimit: "Has enviado demasiadas invitaciones hoy. Inténtalo mañana.",
@@ -267,7 +267,7 @@ export const messages = {
     sig_safe: "Estoy a salvo.",
   },
   "fa": {
-    invalidId: "شناسهٔ Halo نامعتبر است.",
+    invalidId: "کد Halo نامعتبر است.",
     alreadyInvited: "با این شخص از قبل دعوتی وجود دارد.",
     inviteBlocked: "فعلاً نمی‌توان این شخص را دعوت کرد.",
     inviteLimit: "امروز دعوت‌های زیادی فرستاده‌اید. فردا دوباره امتحان کنید.",
@@ -305,7 +305,7 @@ export const messages = {
     sig_safe: "در امانم.",
   },
   "fi": {
-    invalidId: "Virheellinen Halo-tunnus.",
+    invalidId: "Virheellinen Halo-koodi.",
     alreadyInvited: "Tämän henkilön kanssa on jo kutsu.",
     inviteBlocked: "Tätä henkilöä ei voi kutsua juuri nyt.",
     inviteLimit: "Olet lähettänyt tänään liian monta kutsua. Yritä huomenna uudelleen.",
@@ -343,7 +343,7 @@ export const messages = {
     sig_safe: "Olen turvassa.",
   },
   "fr": {
-    invalidId: "Identifiant Halo invalide.",
+    invalidId: "Code Halo invalide.",
     alreadyInvited: "Une invitation existe déjà avec cette personne.",
     inviteBlocked: "Cette personne ne peut pas être invitée pour le moment.",
     inviteLimit: "Trop d’invitations envoyées aujourd’hui. Réessayez demain.",
@@ -381,7 +381,7 @@ export const messages = {
     sig_safe: "Je suis en sécurité.",
   },
   "he": {
-    invalidId: "מזהה Halo לא תקין.",
+    invalidId: "קוד Halo לא תקין.",
     alreadyInvited: "כבר קיימת הזמנה עם האדם הזה.",
     inviteBlocked: "לא ניתן להזמין את האדם הזה כרגע.",
     inviteLimit: "נשלחו יותר מדי הזמנות היום. נסו שוב מחר.",
@@ -419,7 +419,7 @@ export const messages = {
     sig_safe: "אני בטוח/ה.",
   },
   "hr": {
-    invalidId: "Nevažeći Halo ID.",
+    invalidId: "Nevažeći Halo kôd.",
     alreadyInvited: "S ovom osobom već postoji pozivnica.",
     inviteBlocked: "Ova se osoba trenutačno ne može pozvati.",
     inviteLimit: "Danas je poslano previše pozivnica. Pokušaj sutra.",
@@ -457,7 +457,7 @@ export const messages = {
     sig_safe: "Na sigurnom sam.",
   },
   "hu": {
-    invalidId: "Érvénytelen Halo-azonosító.",
+    invalidId: "Érvénytelen Halo-kód.",
     alreadyInvited: "Ezzel a személlyel már van meghívó.",
     inviteBlocked: "Ezt a személyt most nem lehet meghívni.",
     inviteLimit: "Ma túl sok meghívót küldtél. Próbáld újra holnap.",
@@ -495,7 +495,7 @@ export const messages = {
     sig_safe: "Biztonságban vagyok.",
   },
   "id": {
-    invalidId: "ID Halo tidak valid.",
+    invalidId: "Kode Halo tidak valid.",
     alreadyInvited: "Sudah ada undangan dengan orang ini.",
     inviteBlocked: "Orang ini tidak bisa diundang untuk saat ini.",
     inviteLimit: "Terlalu banyak undangan hari ini. Coba lagi besok.",
@@ -533,7 +533,7 @@ export const messages = {
     sig_safe: "Aku aman.",
   },
   "it": {
-    invalidId: "ID Halo non valido.",
+    invalidId: "Codice Halo non valido.",
     alreadyInvited: "Esiste già un invito con questa persona.",
     inviteBlocked: "Al momento questa persona non può essere invitata.",
     inviteLimit: "Troppi inviti inviati oggi. Riprova domani.",
@@ -571,7 +571,7 @@ export const messages = {
     sig_safe: "Sono al sicuro.",
   },
   "kk": {
-    invalidId: "Halo ID қате.",
+    invalidId: "Halo коды қате.",
     alreadyInvited: "Бұл адаммен шақыру бұрыннан бар.",
     inviteBlocked: "Бұл адамды қазір шақыру мүмкін емес.",
     inviteLimit: "Бүгін тым көп шақыру жіберілді. Ертең қайталап көріңіз.",
@@ -609,7 +609,7 @@ export const messages = {
     sig_safe: "Мен қауіпсіз жердемін.",
   },
   "ko": {
-    invalidId: "잘못된 Halo ID예요.",
+    invalidId: "잘못된 Halo 코드예요.",
     alreadyInvited: "이 사람과의 초대가 이미 있어요.",
     inviteBlocked: "지금은 이 사람을 초대할 수 없어요.",
     inviteLimit: "오늘 초대를 너무 많이 보냈어요. 내일 다시 시도하세요.",
@@ -647,7 +647,7 @@ export const messages = {
     sig_safe: "안전해요.",
   },
   "ms": {
-    invalidId: "ID Halo tidak sah.",
+    invalidId: "Kod Halo tidak sah.",
     alreadyInvited: "Sudah ada jemputan dengan orang ini.",
     inviteBlocked: "Orang ini tidak boleh dijemput buat masa ini.",
     inviteLimit: "Terlalu banyak jemputan dihantar hari ini. Cuba lagi esok.",
@@ -685,7 +685,7 @@ export const messages = {
     sig_safe: "Saya selamat.",
   },
   "nb": {
-    invalidId: "Ugyldig Halo-ID.",
+    invalidId: "Ugyldig Halo-kode.",
     alreadyInvited: "Det finnes allerede en invitasjon med denne personen.",
     inviteBlocked: "Denne personen kan ikke inviteres akkurat nå.",
     inviteLimit: "For mange invitasjoner sendt i dag. Prøv igjen i morgen.",
@@ -723,7 +723,7 @@ export const messages = {
     sig_safe: "Jeg er trygg.",
   },
   "nl": {
-    invalidId: "Ongeldige Halo-ID.",
+    invalidId: "Ongeldige Halo-code.",
     alreadyInvited: "Er bestaat al een uitnodiging met deze persoon.",
     inviteBlocked: "Deze persoon kan nu niet worden uitgenodigd.",
     inviteLimit: "Te veel uitnodigingen verstuurd vandaag. Probeer het morgen opnieuw.",
@@ -761,7 +761,7 @@ export const messages = {
     sig_safe: "Ik ben veilig.",
   },
   "pl": {
-    invalidId: "Nieprawidłowy identyfikator Halo.",
+    invalidId: "Nieprawidłowy kod Halo.",
     alreadyInvited: "Zaproszenie z tą osobą już istnieje.",
     inviteBlocked: "Tej osoby nie można teraz zaprosić.",
     inviteLimit: "Wysłano dziś zbyt wiele zaproszeń. Spróbuj jutro.",
@@ -799,7 +799,7 @@ export const messages = {
     sig_safe: "Jestem bezpieczny/bezpieczna.",
   },
   "pt-br": {
-    invalidId: "ID do Halo inválido.",
+    invalidId: "Código do Halo inválido.",
     alreadyInvited: "Já existe um convite com esta pessoa.",
     inviteBlocked: "Não é possível convidar esta pessoa no momento.",
     inviteLimit: "Muitos convites enviados hoje. Tente novamente amanhã.",
@@ -837,7 +837,7 @@ export const messages = {
     sig_safe: "Estou em segurança.",
   },
   "ro": {
-    invalidId: "ID Halo nevalid.",
+    invalidId: "Cod Halo nevalid.",
     alreadyInvited: "Există deja o invitație cu această persoană.",
     inviteBlocked: "Această persoană nu poate fi invitată momentan.",
     inviteLimit: "Prea multe invitații trimise azi. Încearcă mâine.",
@@ -875,7 +875,7 @@ export const messages = {
     sig_safe: "Sunt în siguranță.",
   },
   "ru": {
-    invalidId: "Неверный ID в Halo.",
+    invalidId: "Неверный код Halo.",
     alreadyInvited: "Приглашение с этим человеком уже существует.",
     inviteBlocked: "Сейчас этого человека нельзя пригласить.",
     inviteLimit: "Сегодня отправлено слишком много приглашений. Попробуйте завтра.",
@@ -913,7 +913,7 @@ export const messages = {
     sig_safe: "Я в безопасности.",
   },
   "sk": {
-    invalidId: "Neplatné ID v Halo.",
+    invalidId: "Neplatný kód Halo.",
     alreadyInvited: "S touto osobou už pozvánka existuje.",
     inviteBlocked: "Túto osobu teraz nie je možné pozvať.",
     inviteLimit: "Dnes ste odoslali príliš veľa pozvánok. Skúste to zajtra.",
@@ -951,7 +951,7 @@ export const messages = {
     sig_safe: "Som v bezpečí.",
   },
   "sr": {
-    invalidId: "Неважећи Halo ID.",
+    invalidId: "Неважећи Halo код.",
     alreadyInvited: "Са овом особом већ постоји позивница.",
     inviteBlocked: "Ова особа тренутно не може бити позвана.",
     inviteLimit: "Данас је послато превише позивница. Покушај сутра.",
@@ -989,7 +989,7 @@ export const messages = {
     sig_safe: "На сигурном сам.",
   },
   "sv": {
-    invalidId: "Ogiltigt Halo-ID.",
+    invalidId: "Ogiltig Halo-kod.",
     alreadyInvited: "Det finns redan en inbjudan med den här personen.",
     inviteBlocked: "Den här personen kan inte bjudas in just nu.",
     inviteLimit: "För många inbjudningar skickade i dag. Försök igen i morgon.",
@@ -1027,7 +1027,7 @@ export const messages = {
     sig_safe: "Jag är i säkerhet.",
   },
   "tr": {
-    invalidId: "Geçersiz Halo kimliği.",
+    invalidId: "Geçersiz Halo kodu.",
     alreadyInvited: "Bu kişiyle zaten bir davet var.",
     inviteBlocked: "Bu kişi şu anda davet edilemiyor.",
     inviteLimit: "Bugün çok fazla davet gönderildi. Yarın tekrar dene.",
@@ -1065,7 +1065,7 @@ export const messages = {
     sig_safe: "Güvendeyim.",
   },
   "uk": {
-    invalidId: "Неправильний ID у Halo.",
+    invalidId: "Неправильний код Halo.",
     alreadyInvited: "Запрошення з цією людиною вже існує.",
     inviteBlocked: "Зараз цю людину не можна запросити.",
     inviteLimit: "Сьогодні надіслано забагато запрошень. Спробуйте завтра.",
@@ -1103,7 +1103,7 @@ export const messages = {
     sig_safe: "Я в безпеці.",
   },
   "uz": {
-    invalidId: "Halo ID notoʻgʻri.",
+    invalidId: "Halo kodi notoʻgʻri.",
     alreadyInvited: "Bu odam bilan taklif allaqachon mavjud.",
     inviteBlocked: "Bu odamni hozircha taklif qilib boʻlmaydi.",
     inviteLimit: "Bugun juda koʻp taklif yuborildi. Ertaga qayta urining.",

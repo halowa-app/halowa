@@ -84,11 +84,11 @@ test('a location grant still requires an accepted contact', async () => {
 });
 
 test('errors follow the Telegram language of the person, English otherwise', async () => {
-  await assert.rejects(inviteNativeContact({ inviteeId: 'abc' }, ctx({ ...bob, language_code: 'fr' })), { message: 'Identifiant Halo invalide.' });
-  await assert.rejects(inviteNativeContact({ inviteeId: 'abc' }, ctx({ ...bob, language_code: 'pt-br' })), { message: 'ID do Halo inválido.' });
-  await assert.rejects(inviteNativeContact({ inviteeId: 'abc' }, ctx({ ...bob, language_code: 'de-AT' })), { message: 'Ungültige Halo-ID.' });
-  await assert.rejects(inviteNativeContact({ inviteeId: 'abc' }, ctx({ ...bob, language_code: 'eo' })), { message: 'Invalid Halo ID.' });
-  await assert.rejects(inviteNativeContact({ inviteeId: 'abc' }, ctx(bob)), { message: 'Invalid Halo ID.' });
+  await assert.rejects(inviteNativeContact({ inviteeId: 'abc' }, ctx({ ...bob, language_code: 'fr' })), { message: 'Code Halo invalide.' });
+  await assert.rejects(inviteNativeContact({ inviteeId: 'abc' }, ctx({ ...bob, language_code: 'pt-br' })), { message: 'Código do Halo inválido.' });
+  await assert.rejects(inviteNativeContact({ inviteeId: 'abc' }, ctx({ ...bob, language_code: 'de-AT' })), { message: 'Ungültiger Halo-Code.' });
+  await assert.rejects(inviteNativeContact({ inviteeId: 'abc' }, ctx({ ...bob, language_code: 'eo' })), { message: 'Invalid Halo code.' });
+  await assert.rejects(inviteNativeContact({ inviteeId: 'abc' }, ctx(bob)), { message: 'Invalid Halo code.' });
 });
 
 test('only https profile photos on Telegram hosts are kept', () => {
